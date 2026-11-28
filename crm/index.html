@@ -866,6 +866,28 @@ function ligarLojas(){
 }
 
 /* ---------- ficha 360 da loja ---------- */
+function pontosPositivos(R){const V=(R.vendas||[]).filter(v=>v.mes);if(!V.length)return '';
+  const um=R.ult_mes||V[V.length-1].mes,Y=+um.slice(0,4),UM=+um.slice(5,7),va=D.vendas_ate||'';
+  let f=1;if(va.slice(0,7)===um.slice(0,7)){const dm=new Date(Y,UM,0).getDate(),d=+va.slice(8,10);if(d<dm)f=d/dm}
+  const val=(y,m,k='valor')=>{const x=V.find(v=>+v.mes.slice(0,4)===y&&+v.mes.slice(5,7)===m);return x?+x[k]||0:0};
+  let a=0,b=0,ka=0,kb=0;for(let m=1;m<=UM;m++){const w=m===UM?f:1;a+=val(Y,m);b+=val(Y-1,m)*w;ka+=val(Y,m,'kg');kb+=val(Y-1,m,'kg')*w}
+  const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],br=v=>'R$ '+Math.round(v).toLocaleString('pt-BR'),pc=v=>(v>=0?'+':'')+String(Math.round(v*1000)/10).replace('.',',')+'%';
+  const P=[],cats=(R.categorias||[]).filter(c=>c.categoria).map(c=>({c:catNome(c.categoria),v:+c.valor||0,a:+c.valor_ant||0}));
+  const primeira=V.find(v=>+v.valor>0)?.mes,nova=b<a*0.3;
+  if(nova){P.push(`<b>Loja nova</b>: já vendeu ${br(a)} em ${Y}${primeira?`, vendendo desde ${MES[+primeira.slice(5,7)-1]}/${primeira.slice(2,4)}`:''}.`);
+    const t=cats.filter(c=>c.v>0).sort((x,y)=>y.v-x.v).slice(0,3);if(t.length)P.push(`Categorias mais fortes: ${t.map(c=>`${esc(c.c)} ${br(c.v)} (${Math.round(c.v/a*100)}%)`).join(', ')}.`)}
+  else if(a>b)P.push(`<b>Vendas ${pc(a/b-1)} no ano</b> (${br(a)} contra ${br(b)} em ${Y-1})${kb&&ka>kb?`, com volume ${pc(ka/kb-1)}`:''}.`);
+  if(!nova){const g=cats.filter(c=>c.a>=c.v*0.2&&c.v>c.a&&c.v/c.a-1>=0.05).sort((x,y)=>(y.v-y.a)-(x.v-x.a)).slice(0,2);
+    if(g.length)P.push(g.map(c=>`<b>${esc(c.c)}</b> ${pc(c.v/c.a-1)} (+${br(c.v-c.a)})`).join(' e ')+' no ano.');
+    const nv=cats.filter(c=>c.a<=0&&c.v>=1000).sort((x,y)=>y.v-x.v)[0];if(nv)P.push(`<b>${esc(nv.c)}</b> entrou no mix e já vendeu ${br(nv.v)}.`)}
+  const S=(R.skus||[]).filter(x=>x.m),rn=S.filter(x=>(+x.e||0)<=0).length,rp=S.filter(x=>x.ant&&(+x.ea||0)<=0).length,temAnt=S.some(x=>x.ant);let aten='';
+  if(S.length){if(temAnt&&rn<rp)P.push(`<b>Ruptura caiu</b> de ${rp} para ${rn} itens do mix na última semana.`);else if(rn<=Math.max(1,S.length*0.05))P.push(`Só <b>${rn} de ${S.length}</b> itens do mix em ruptura.`);if(temAnt&&rn>=rp+3)aten=`Ruptura subiu de ${rp} para ${rn} itens do mix na última semana.`}
+  if(!nova){const ms=[];for(let m=1;m<UM||(m===UM&&f===1);m++){const x=val(Y,m),y=val(Y-1,m);if(x&&y)ms.push([m,x/y-1]);if(m>=12)break}
+    if(ms.length>=3&&ms.every(x=>x[1]>0))P.push(`Cresceu contra ${Y-1} em <b>todos os ${ms.length} meses fechados</b>.`);
+    else{const bm=ms.sort((x,y)=>y[1]-x[1])[0];if(bm&&bm[1]>=0.1)P.push(`Melhor mês: <b>${MES[bm[0]-1]}</b>, ${pc(bm[1])} contra ${Y-1}.`)}}
+  const T=P.slice(0,3);if(!T.length&&!aten)return '';
+  return `<div class="card" style="border-left:4px solid var(--ok)"><h2>Pontos positivos de ${Y}</h2>${T.length?`<ol style="margin:0;padding-left:20px;display:grid;gap:6px">${T.map(x=>`<li>${x}</li>`).join('')}</ol>`:'<p class="muted" style="margin:0">Sem destaque positivo nos dados deste ano.</p>'}
+   ${aten?`<p style="margin:10px 0 0;color:var(--ruim)"><b>Atenção:</b> ${aten}</p>`:''}<p class="muted" style="margin:10px 0 0;font-size:12px">Vendas de jan até ${dataBR(va||um)} contra o mesmo período de ${Y-1}. Estoque pela última leitura.</p></div>`}
 async function abrirLoja(id,abaL){
   abrir(`<div class="cab"><h1>Carregando…</h1><button class="fechar" aria-label="Fechar">×</button></div>`);
   let R;try{R=await rpc('crm_loja',{p_token:TOK,p_loja:id})}catch(e){toast('Sem conexão.');return}
@@ -887,6 +909,7 @@ async function abrirLoja(id,abaL){
       <div class="kpi"><b style="font-size:20px">${r.grade_ult??'—'} SKUs</b><span>grade ${r.grade_ant!=null&&r.grade_ult!=null?(r.grade_ult-r.grade_ant>0?'+':'')+(r.grade_ult-r.grade_ant)+' em 4 sem':''}</span></div>
       <div class="kpi"><b style="font-size:20px">${ultC?String(ultC.pct).replace('.',',')+'%':'—'}</b><span>contrato ${ultC?'em '+dataBR(ultC.semana):'(nunca checado)'}</span></div></div>
      ${(r.cats_neg||0)+(r.cats_zero||0)?`<div class="card" style="background:var(--ruim-bg);border-color:#f5c6c2"><b>⚠ ${(r.cats_neg||0)+(r.cats_zero||0)} categoria(s) com estoque zerado ou negativo</b> na última leitura. Veja a aba Estoque.</div>`:''}
+     ${pontosPositivos(R)}
      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn" data-go="nota">+ Registrar visita / anotação</button><button class="btn sec" id="b-check" ${metas.length?'':'disabled'}>✓ Fazer checagem</button>${l.gerente_tel?`<a class="btn zap" href="https://wa.me/${telZap(l.gerente_tel)}" target="_blank" rel="noopener">WhatsApp do gerente</a>`:''}${l.sub_tel?`<a class="btn zap" href="https://wa.me/${telZap(l.sub_tel)}" target="_blank" rel="noopener">WhatsApp do subgerente</a>`:''}${l.comp_tel?`<a class="btn zap" href="https://wa.me/${telZap(l.comp_tel)}" target="_blank" rel="noopener">WhatsApp do comprador</a>`:''}${l.trade_tel?`<a class="btn zap" href="https://wa.me/${telZap(l.trade_tel)}" target="_blank" rel="noopener">WhatsApp do trade</a>`:''}</div>
      ${R.notas.length?`<div class="card"><h2>Últimas anotações</h2>${R.notas.slice(0,3).map(nota).join('')}</div>`:''}`,
    vendas:()=>R.vendas.length?`<div class="card"><h2>Vendas mês a mês</h2>${graficoVendas(R.vendas)}</div>
