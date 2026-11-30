@@ -227,11 +227,12 @@ async function carregar(){
   rpc('crm_registrar_acesso',{p_token:TOK,p_ua:navigator.userAgent.slice(0,200)}).catch(()=>{});
   D.P=Object.fromEntries(D.pessoas.map(p=>[p.id,p]));D.PT=Object.fromEntries(D.pontos.map(p=>[p.id,p]));
   if(D.eu.perfil!=='promotor')await carregarVis();
+  if(['exec','coord','ga','gr'].includes(D.eu.perfil))await carregarPeds();
   $('#eu').innerHTML=`<b>${esc(D.eu.nome)}</b><span class="perf">${PERF[D.eu.perfil]} · </span><a href="#" id="minha-senha" style="color:#b8c3e6">senha</a> · <a href="#" id="sair" style="color:#b8c3e6">sair</a>`;
   $('#sair').onclick=async e=>{e.preventDefault();if(confirm('Sair deste aparelho?')){await rpc('crm_sair',{p_token:TOK}).catch(()=>{});try{localStorage.removeItem('helice_crm_tok')}catch(x){}location.reload()}};
   $('#minha-senha').onclick=e=>{e.preventDefault();trocarSenha()};
-  const abas=D.eu.perfil==='promotor'?[]:GERENTE(D.eu.perfil)?[['painel','Painel'],['lojas','Mapa do negócio'],['skus','Top SKUs'],['vis','Visitas JVC'],['equipe','Equipe e acessos'],['band','Bandeiras'],['pend','Pendências']]:D.eu.perfil==='exec'?[['painel','Painel'],['lojas','Mapa do negócio'],['skus','Top SKUs'],['vis','Visitas JVC'],['equipe','Equipe e acessos'],['band','Bandeiras'],['pend','Pendências'],['imp','Importar dados']]:[['painel','Painel'],['lojas','Mapa do negócio'],['skus','Top SKUs'],['vis','Visitas JVC'],['band','Bandeiras'],['pend','Pendências']];
-  const n=$('#nav');n.hidden=!abas.length;n.innerHTML=abas.map(([k,t])=>`<button data-a="${k}" ${k===aba?'aria-current="page"':''}>${t}</button>`).join('');
+  const abas=D.eu.perfil==='promotor'?[]:GERENTE(D.eu.perfil)?[['painel','Painel'],['lojas','Mapa do negócio'],['skus','Top SKUs'],['ped','Pedidos'],['vis','Visitas JVC'],['equipe','Equipe e acessos'],['band','Bandeiras'],['pend','Pendências']]:D.eu.perfil==='exec'?[['painel','Painel'],['lojas','Mapa do negócio'],['skus','Top SKUs'],['ped','Pedidos'],['vis','Visitas JVC'],['equipe','Equipe e acessos'],['band','Bandeiras'],['pend','Pendências'],['imp','Importar dados']]:[['painel','Painel'],['lojas','Mapa do negócio'],['skus','Top SKUs'],['ped','Pedidos'],['vis','Visitas JVC'],['band','Bandeiras'],['pend','Pendências']];
+  const n=$('#nav');n.hidden=!abas.length;n.innerHTML=abas.map(([k,t])=>`<button data-a="${k}" ${k===aba?'aria-current="page"':''}>${t}${k==='ped'&&PEDN?` <span class="pill p-ruim" style="padding:1px 7px;font-size:11px">${PEDN}</span>`:''}</button>`).join('');
   n.querySelectorAll('button').forEach(b=>b.onclick=()=>{aba=b.dataset.a;n.querySelectorAll('button').forEach(x=>x.toggleAttribute('aria-current',x===b));if(b.hasAttribute('aria-current'))b.setAttribute('aria-current','page');render();scrollTo(0,0)});
   render();
 }
@@ -246,8 +247,8 @@ function gate(msg){$('#app').innerHTML=`<div class="gate login"><div class="eyeb
   return;$('#app').innerHTML=`<div class="gate"><h1>Hélice CRM</h1><p class="sub">${msg||''}</p></div>`}
 function render(){
   if(D.eu.perfil==='promotor'){$('#app').innerHTML=vPromotor();ligarPromotor();return}
-  $('#app').innerHTML=({painel:vPainel,skus:vSkus,lojas:vLojas,vis:vVis,equipe:vEquipe,pend:vPend,band:vBand,imp:vImp})[aba]();
-  ({skus:ligarSkus,lojas:ligarLojas,vis:ligarVis,equipe:ligarEquipe,pend:ligarPend,painel:ligarPainel,band:ligarBand,imp:ligarImp})[aba]?.();
+  $('#app').innerHTML=({painel:vPainel,ped:vPed,skus:vSkus,lojas:vLojas,vis:vVis,equipe:vEquipe,pend:vPend,band:vBand,imp:vImp})[aba]();
+  ({ped:ligarPed,skus:ligarSkus,lojas:ligarLojas,vis:ligarVis,equipe:ligarEquipe,pend:ligarPend,painel:ligarPainel,band:ligarBand,imp:ligarImp})[aba]?.();
 }
 const comProm=()=>D.lojas.filter(l=>l.promotor_id);
 const media=a=>a.length?Math.round(a.reduce((s,x)=>s+x,0)/a.length*10)/10:null;
@@ -812,6 +813,35 @@ const skNorm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').to
 const skBusca=x=>{const q=skNorm(SKQ).split(/\s+/).filter(Boolean);if(!q.length)return true;const h=skNorm(x.p+' '+(x.c||'')+' '+catNome(x.c));return q.every(w=>h.includes(w))};
 const SKG={ruptura:['Ruptura do mix',x=>x.m&&(+x.e||0)<=0,'Produto do mix ativo sem estoque na loja.'],parado:['Parados',x=>(+x.e||0)>0&&!(+x.v),'Têm estoque e não venderam nada em 30 dias.'],excesso:['Excesso',x=>(+x.e||0)>0&&(+x.v)>0&&(+x.d||0)>60,'Estoque para mais de 60 dias.'],negativo:['Negativos',x=>(+x.e||0)<0,'Estoque negativo: ajuste de inventário a cobrar.'],todos:['Todos',()=>true,'']};
 let PED={loja:null,m:new Map(),ok:null};
+let PEDS=null,PEDN=0,PF={st:'novo',q:''};
+async function carregarPeds(){try{const r=await rpc('crm_pedidos_lista',{p_token:TOK});PEDS=r&&r.ok?r.pedidos:[]}catch(e){PEDS=PEDS||[]}PEDN=(PEDS||[]).filter(p=>p.status==='novo').length;return PEDS}
+const PST={novo:['p-az','Novo'],atendido:['p-ok','Atendido'],cancelado:['p-nd','Cancelado']};
+function vPed(){return `<div class="eyebrow">Promotores → executivo</div><h1 style="margin:0 0 4px">Pedidos de reposição</h1><p class="sub" style="margin:0 0 14px">Tudo o que os promotores pediram pela aba Estoque das lojas. Marque como atendido quando resolver.</p><div id="ped-lista"><div class="card"><p class="muted" style="margin:0">Carregando…</p></div></div>`}
+function pedLista(){const box=$('#ped-lista');if(!box)return;const P=PEDS||[],q=norm(PF.q),ger=['exec','coord'].includes(D.eu.perfil);
+  const cont=k=>k==='todos'?P.length:P.filter(p=>p.status===k).length;
+  const L=P.filter(p=>(PF.st==='todos'||p.status===PF.st)&&(!q||norm(p.loja+' '+(p.quem||'')+' '+p.loja_id+' '+(p.itens||[]).map(i=>i.p+' '+(i.cod||'')).join(' ')).includes(q)));
+  const tot=L.reduce((a,p)=>a+(p.itens||[]).length,0);
+  box.innerHTML=`<div class="card"><div class="chips-seg" style="flex-wrap:wrap">${[['novo','Novos'],['atendido','Atendidos'],['cancelado','Cancelados'],['todos','Todos']].map(([k,t])=>`<button type="button" data-pf="${k}" aria-pressed="${PF.st===k}">${t} <b>${cont(k)}</b></button>`).join('')}</div>
+   <input id="pf-q" type="search" value="${esc(PF.q)}" placeholder="Buscar loja, promotor, produto ou código" autocomplete="off" style="width:100%;padding:10px 12px;border:1px solid var(--linha);border-radius:10px;font-size:15px"></div>
+   ${L.length?`<p class="muted" style="margin:0 0 8px">${L.length} pedido${L.length>1?'s':''} · ${tot} ite${tot>1?'ns':'m'}</p>`+L.map(p=>{const s=PST[p.status]||PST.novo,it=p.itens||[],ex=it.filter(i=>i.tipo==='extra').length;
+    return `<div class="card" style="border-left:4px solid ${p.status==='novo'?'var(--az,#3b82f6)':p.status==='atendido'?'var(--ok)':'var(--linha)'}">
+     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><button class="link" data-loja="${p.loja_id}" data-aba="estoque" style="background:none;border:0;padding:0;font:inherit;font-weight:700;font-size:17px;color:inherit;cursor:pointer;text-align:left">${esc(p.loja)}</button>
+      <div class="muted">#${p.loja_id} · ${esc(nomeB(p.bandeira))} · ${esc(p.cidade||'')} ${p.uf||''}</div>
+      <div class="muted">${new Date(p.em).toLocaleDateString('pt-BR')} às ${new Date(p.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} · por <b>${esc(p.quem||'—')}</b></div></div>
+      <div style="text-align:right"><span class="pill ${s[0]}">${s[1]}</span>${p.por&&p.status!=='novo'?`<div class="muted" style="font-size:12px;margin-top:4px">por ${esc(p.por)}${p.at?' em '+new Date(p.at).toLocaleDateString('pt-BR'):''}</div>`:''}</div></div>
+     <div class="tab-scroll" style="margin-top:8px"><table class="tc"><thead><tr><th>Código</th><th>Produto</th><th class="num">Qtd</th><th>Tipo</th></tr></thead><tbody>${it.map(i=>`<tr><td><b style="font-weight:600">${esc(i.cod||'—')}</b></td><td>${esc(String(i.p||'').replace(/^\d+\s*-\s*/,''))}</td><td class="num"><b>${nf(i.qtd)}</b></td><td>${i.tipo==='extra'?'<span class="pill p-med">Extra</span>':'<span class="pill p-nd">Grade fixa</span>'}</td></tr>`).join('')}</tbody></table></div>
+     <p class="muted" style="margin:6px 0 0">${it.length} ite${it.length>1?'ns':'m'} · ${it.length-ex} grade fixa · ${ex} extra</p>${p.obs?`<p style="margin:6px 0 0"><b>Obs.:</b> ${esc(p.obs)}</p>`:''}
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${ger&&p.status==='novo'?`<button class="btn peq" data-pls="${p.id}:atendido">✓ Atendido</button><button class="btn sec peq" data-pls="${p.id}:cancelado">Cancelar</button>`:''}${ger&&p.status!=='novo'?`<button class="btn sec peq" data-pls="${p.id}:novo">Reabrir</button>`:''}<button class="btn sec peq" data-plc="${p.id}">Copiar para WhatsApp</button></div></div>`}).join(''):`<div class="card vazio">${PF.st==='novo'&&!q?'Nenhum pedido novo. 👍':'Nenhum pedido aqui.'}</div>`}`;
+  box.querySelectorAll('[data-loja]').forEach(b=>b.onclick=()=>abrirLoja(+b.dataset.loja,'estoque'));
+  const i=$('#pf-q');if(i&&document.activeElement!==i&&PF._f){i.focus();i.setSelectionRange(i.value.length,i.value.length);PF._f=0}}
+function ligarPed(){carregarPeds().then(()=>{pedLista();const n=document.querySelector('#nav [data-a="ped"]');if(n)n.innerHTML='Pedidos'+(PEDN?` <span class="pill p-ruim" style="padding:1px 7px;font-size:11px">${PEDN}</span>`:'')})}
+document.addEventListener('click',async e=>{const f=e.target.closest('[data-pf]');if(f){PF.st=f.dataset.pf;pedLista();return}
+  const c=e.target.closest('[data-plc]');if(c){const p=(PEDS||[]).find(x=>x.id===+c.dataset.plc);if(!p)return;const t=`*Pedido de reposição · ${p.loja}* (#${p.loja_id})\n${new Date(p.em).toLocaleDateString('pt-BR')} · ${p.quem||''}\n\n`+(p.itens||[]).map(i=>`• ${i.p} — *${i.qtd}* un · ${i.tipo==='extra'?'EXTRA':'grade fixa'}`).join('\n')+(p.obs?`\n\nObs.: ${p.obs}`:'');try{await navigator.clipboard.writeText(t);toast('Pedido copiado.')}catch(z){prompt('Copie:',t)}return}
+  const b=e.target.closest('[data-pls]');if(!b)return;const [id,st]=b.dataset.pls.split(':');b.disabled=true;
+  const r=await rpc('crm_pedido_status',{p_token:TOK,p_id:+id,p_status:st}).catch(()=>null);if(!r||!r.ok){toast('Não consegui atualizar.');b.disabled=false;return}
+  const p=(PEDS||[]).find(x=>x.id===+id);if(p){p.status=st;p.por=D.eu.nome;p.at=new Date().toISOString()}PEDN=(PEDS||[]).filter(x=>x.status==='novo').length;pedLista();
+  const n=document.querySelector('#nav [data-a="ped"]');if(n)n.innerHTML='Pedidos'+(PEDN?` <span class="pill p-ruim" style="padding:1px 7px;font-size:11px">${PEDN}</span>`:'');toast(st==='novo'?'Pedido reaberto.':'Pedido marcado como '+st+'.')});
+document.addEventListener('input',e=>{if(e.target.id==='pf-q'){PF.q=e.target.value;PF._f=1;clearTimeout(PF.t);PF.t=setTimeout(pedLista,200)}});
 const pedK=x=>String(x.ean||x.p);
 const pedCod=x=>(String(x.p||'').match(/^(\d+)\s*-/)||[])[1]||'';
 function pedCel(x){const k=pedK(x),it=PED.m.get(k);if(!it)return `<label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap"><input type="checkbox" data-pk="${esc(k)}"> Pedir</label>`;
