@@ -29,12 +29,12 @@ header{background:var(--escuro);color:#fff;padding-top:env(safe-area-inset-top);
 .top .marca{display:flex;align-items:center;gap:8px;font-weight:700}
 .top .marca img{width:22px;height:22px;filter:brightness(0) invert(1)}
 .top .marca span{color:#8fa0d0;font-weight:500}
-.top nav{display:flex;gap:4px;margin-left:18px;overflow-x:auto;scrollbar-width:none}
-.top nav button{background:none;border:0;color:#b8c3e6;padding:8px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;font-weight:500}
+.top nav{display:flex;gap:2px;margin-left:14px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#5d6b94 transparent;min-width:0;flex:1}
+.top nav button{background:none;border:0;color:#b8c3e6;padding:7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;font-weight:500}
 .top nav button[aria-current=page]{background:rgba(255,255,255,.12);color:#fff}
 .top .eu{margin-left:auto;text-align:right;font-size:12.5px;color:#b8c3e6;line-height:1.25;white-space:nowrap}
 .top .eu b{display:block;color:#fff;font-size:13.5px}
-@media (max-width:720px){.top{height:auto;flex-wrap:wrap;padding-top:10px;padding-bottom:0}.top nav{order:3;width:100%;margin:6px 0 0;padding-bottom:8px}.top .eu{font-size:11.5px}}
+@media (max-width:720px){.top{height:auto;flex-wrap:wrap;padding-top:10px;padding-bottom:0}.top nav{order:3;width:100%;flex:0 0 100%;margin:6px 0 0;padding:0 0 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#5d6b94 transparent}.top .eu{font-size:11.5px}}
 main{padding:22px 0 90px}
 h1{font-size:22px;margin:0 0 4px;letter-spacing:-.015em}
 h2{font-size:16px;margin:0 0 12px;letter-spacing:-.01em}
@@ -159,7 +159,7 @@ h1{font-size:23px;font-weight:700;letter-spacing:-.02em}
 h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--suave);font-weight:600}
 .pill{border-radius:4px;padding:2px 7px}
 .btn{border-radius:6px}
-.top nav button{border-radius:0;padding:18px 12px}
+.top nav button{border-radius:0;padding:18px 9px}
 .top nav button[aria-current=page]{background:none;color:#fff;box-shadow:inset 0 -3px 0 #5d8bff}
 @media (max-width:720px){.top nav button{padding:10px 12px}}
 .kpi{border-radius:8px;box-shadow:0 1px 2px rgba(16,24,40,.05);position:relative;overflow:hidden}
@@ -231,7 +231,7 @@ async function carregar(){
   $('#eu').innerHTML=`<b>${esc(D.eu.nome)}</b><span class="perf">${PERF[D.eu.perfil]} · </span><a href="#" id="minha-senha" style="color:#b8c3e6">senha</a> · <a href="#" id="sair" style="color:#b8c3e6">sair</a>`;
   $('#sair').onclick=async e=>{e.preventDefault();if(confirm('Sair deste aparelho?')){await rpc('crm_sair',{p_token:TOK}).catch(()=>{});try{localStorage.removeItem('helice_crm_tok')}catch(x){}location.reload()}};
   $('#minha-senha').onclick=e=>{e.preventDefault();trocarSenha()};
-  const abas=D.eu.perfil==='promotor'?[]:GERENTE(D.eu.perfil)?[['painel','Painel'],['plano','Plano estratégico'],['lojas','Mapa do negócio'],['skus','Top SKUs'],['ped','Pedidos'],['vis','Visitas JVC'],['equipe','Equipe e acessos'],['band','Bandeiras'],['pend','Pendências']]:D.eu.perfil==='exec'?[['painel','Painel'],['plano','Plano estratégico'],['lojas','Mapa do negócio'],['skus','Top SKUs'],['ped','Pedidos'],['vis','Visitas JVC'],['equipe','Equipe e acessos'],['band','Bandeiras'],['pend','Pendências'],['imp','Importar dados']]:[['painel','Painel'],['plano','Plano estratégico'],['lojas','Mapa do negócio'],['skus','Top SKUs'],['ped','Pedidos'],['vis','Visitas JVC'],['band','Bandeiras'],['pend','Pendências']];
+  const abas=D.eu.perfil==='promotor'?[]:GERENTE(D.eu.perfil)?[['painel','Painel'],['plano','Plano'],['lojas','Mapa'],['skus','Top SKUs'],['ped','Pedidos'],['vis','Visitas JVC'],['equipe','Equipe'],['band','Bandeiras'],['pend','Pendências']]:D.eu.perfil==='exec'?[['painel','Painel'],['plano','Plano'],['lojas','Mapa'],['skus','Top SKUs'],['ped','Pedidos'],['vis','Visitas JVC'],['equipe','Equipe'],['band','Bandeiras'],['pend','Pendências'],['imp','Importar']]:[['painel','Painel'],['plano','Plano'],['lojas','Mapa'],['skus','Top SKUs'],['ped','Pedidos'],['vis','Visitas JVC'],['band','Bandeiras'],['pend','Pendências']];
   const n=$('#nav');n.hidden=!abas.length;n.innerHTML=abas.map(([k,t])=>`<button data-a="${k}" ${k===aba?'aria-current="page"':''}>${t}${k==='ped'&&PEDN?` <span class="pill p-ruim" style="padding:1px 7px;font-size:11px">${PEDN}</span>`:''}</button>`).join('');
   n.querySelectorAll('button').forEach(b=>b.onclick=()=>{aba=b.dataset.a;n.querySelectorAll('button').forEach(x=>x.toggleAttribute('aria-current',x===b));if(b.hasAttribute('aria-current'))b.setAttribute('aria-current','page');render();scrollTo(0,0)});
   render();
