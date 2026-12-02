@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tá Mentindo? · o jogo do batimento</title>
+<meta name="description" content="Jogo de perguntas para casais e amigos: o celular mede o batimento e mostra quem ficou nervoso. É brincadeira, não é detector de verdade.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#140b12">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#140b12;--bg2:#1f1019;--card:#26141f;--linha:#3d2333;--txt:#fbeef4;--fraco:#c9a9b9;--rosa:#ff3d7f;--rosa2:#ff8fb4;--ok:#3ddc97;--med:#ffc94d;--ruim:#ff4d4d}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 50% -10%,#3a0f25 0%,var(--bg) 60%) fixed,var(--bg);color:var(--txt);font:16px/1.5 Inter,system-ui,sans-serif;min-height:100vh;-webkit-tap-highlight-color:transparent}
+.w{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+h1,h2,.big{font-family:'Bricolage Grotesque',Inter,sans-serif}
+h1{font-size:40px;line-height:1.02;margin:6px 0 8px;letter-spacing:-.02em}h1 em{font-style:normal;color:var(--rosa)}
+h2{font-size:22px;margin:0 0 8px}
+p{margin:0 0 12px}.fraco{color:var(--fraco)}.peq{font-size:13px}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:20px;padding:18px;margin:14px 0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:16px;padding:16px 18px;font:700 17px Inter,sans-serif;cursor:pointer;background:var(--rosa);color:#fff;box-shadow:0 8px 24px rgba(255,61,127,.28);transition:transform .08s}
+.btn:active{transform:scale(.98)}.btn.sec{background:transparent;color:var(--txt);border:1.5px solid var(--linha);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:grid;gap:10px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;background:var(--bg2);border:1.5px solid var(--linha);border-radius:16px;padding:14px;color:var(--txt);font:inherit;cursor:pointer}
+.opt b{display:block}.opt small{color:var(--fraco)}.opt .ic{font-size:26px;line-height:1}
+.opt[aria-pressed=true]{border-color:var(--rosa);background:#33111f}
+input[type=text],textarea{width:100%;background:var(--bg2);border:1.5px solid var(--linha);border-radius:14px;padding:14px;color:var(--txt);font:inherit;font-size:17px}
+input:focus,textarea:focus{outline:2px solid var(--rosa);border-color:transparent}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700}
+.coracao{width:34px;height:34px;color:var(--rosa);animation:bate 1s infinite}
+@keyframes bate{0%,100%{transform:scale(1)}15%{transform:scale(1.18)}30%{transform:scale(.96)}45%{transform:scale(1.1)}}
+.bpm{display:flex;align-items:flex-end;justify-content:center;gap:10px}
+.bpm .n{font:800 84px/1 'Bricolage Grotesque',sans-serif;letter-spacing:-.04em}.bpm .u{color:var(--fraco);margin-bottom:12px}
+.status{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--fraco)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--fraco)}.dot.ok{background:var(--ok)}.dot.ruim{background:var(--ruim)}.dot.med{background:var(--med)}
+canvas#graf{width:100%;height:120px;display:block}
+.pergunta{font:800 28px/1.15 'Bricolage Grotesque',sans-serif;text-align:center;margin:8px 0}
+.veredito{text-align:center;padding:22px 16px;border-radius:20px;margin:14px 0}
+.veredito .em{font-size:56px;line-height:1}.veredito .t{font:800 30px 'Bricolage Grotesque',sans-serif;margin:6px 0 2px}
+.medidor{height:16px;border-radius:99px;background:linear-gradient(90deg,var(--ok),var(--med) 50%,var(--ruim));position:relative;margin:14px 0 4px}
+.medidor i{position:absolute;top:-6px;width:6px;height:28px;border-radius:4px;background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.35);transition:left .6s}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:var(--bg2);border:1px solid var(--linha);color:var(--txt);border-radius:999px;padding:8px 12px;font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.chip:hover{border-color:var(--rosa)}
+.hist{display:grid;gap:8px}.hist div{display:flex;justify-content:space-between;gap:10px;background:var(--bg2);border-radius:12px;padding:10px 12px;font-size:14px}
+.codigo{font:800 46px 'Bricolage Grotesque',sans-serif;letter-spacing:.18em;text-align:center}
+.aviso{font-size:12.5px;color:var(--fraco);text-align:center;margin-top:18px}
+video{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.conta{font:800 120px/1 'Bricolage Grotesque',sans-serif;text-align:center;color:var(--rosa)}
+.barra{height:6px;border-radius:99px;background:var(--linha);overflow:hidden;margin:10px 0}.barra i{display:block;height:100%;background:var(--rosa);width:0;transition:width .3s linear}
+[hidden]{display:none!important}
+.topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.link{background:none;border:0;color:var(--fraco);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted></video>
+<canvas id="amostra" width="40" height="40" hidden></canvas>
+<div class="w">
+  <div class="topo"><div class="logo"><svg class="coracao" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.5 1.1 4.3 2.4.8-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>Tá Mentindo?</div><button class="link" id="sair" hidden>Sair</button></div>
+
+  <!-- INÍCIO -->
+  <section id="s-home">
+    <h1>O coração <em>entrega</em>.</h1>
+    <p class="fraco">Jogo de perguntas para casais e amigos. O celular mede o batimento de quem responde e mostra se a pessoa ficou nervosa na hora da pergunta.</p>
+    <div class="row" style="margin-top:18px">
+      <button class="btn" data-ir="local">💓 Jogar num celular só</button>
+      <button class="btn sec" data-ir="criar">📡 Criar sala online (eu respondo)</button>
+      <button class="btn sec" data-ir="entrar">🎤 Entrar numa sala (eu pergunto)</button>
+    </div>
+    <div class="card"><b>Como funciona</b>
+      <ol class="fraco" style="margin:8px 0 0;padding-left:20px">
+        <li>Quem responde mede o batimento: dedo na câmera do celular, pulseira/cinta Bluetooth ou modo demonstração.</li>
+        <li>Primeiro, 20 segundos em silêncio para medir o batimento normal.</li>
+        <li>Vem a pergunta. O jogo compara o batimento com o normal e dá o veredito.</li>
+      </ol></div>
+    <p class="aviso">⚠️ É uma brincadeira. Batimento sobe com nervosismo, vergonha, riso ou café. Não serve para descobrir mentira de verdade. Nada é gravado: o batimento só passa pelo seu celular e, na sala online, vai direto para o outro celular.</p>
+  </section>
+
+  <!-- ENTRAR -->
+  <section id="s-entrar" hidden>
+    <h2>Entrar numa sala</h2>
+    <p class="fraco">Peça o código para quem vai responder (aparece na tela dele).</p>
+    <input type="text" id="cod" maxlength="4" autocomplete="off" placeholder="Ex.: KX4P" style="text-transform:uppercase;letter-spacing:.2em;font-size:26px;text-align:center">
+    <div style="height:12px"></div><button class="btn" id="entrar">Entrar</button>
+  </section>
+
+  <!-- SENSOR -->
+  <section id="s-sensor" hidden>
+    <h2>Como vamos medir o batimento?</h2>
+    <div class="row">
+      <button class="opt" data-sensor="camera"><span class="ic">☝️</span><span><b>Dedo na câmera</b><small>Cubra a câmera de trás e o flash com a ponta do dedo, sem apertar. Funciona em quase todo celular.</small></span></button>
+      <button class="opt" data-sensor="ble" id="opt-ble"><span class="ic">⌚</span><span><b>Pulseira ou cinta Bluetooth</b><small>Polar, Garmin, Coospo, Amazfit ou Mi Band com "compartilhar batimento" ligado. Chrome no Android ou no computador.</small></span></button>
+      <button class="opt" data-sensor="demo"><span class="ic">🎲</span><span><b>Modo demonstração</b><small>Batimento simulado, para testar o jogo sem medir nada.</small></span></button>
+    </div>
+    <p class="peq fraco" id="ble-msg" style="margin-top:10px" hidden>Este navegador não acessa Bluetooth (iPhone/Safari não deixa). Use a câmera ou abra no Chrome do Android ou do computador.</p>
+    <p class="peq fraco" style="margin-top:10px">Apple Watch ainda não: ele não deixa site nenhum ler o batimento ao vivo.</p>
+  </section>
+
+  <!-- JOGO -->
+  <section id="s-jogo" hidden>
+    <div id="sala-box" class="card" hidden style="text-align:center"><div class="fraco peq">Código da sala</div><div class="codigo" id="sala-cod">----</div><div class="fraco peq" id="sala-st">Esperando quem vai perguntar entrar…</div></div>
+    <div class="card" style="text-align:center">
+      <div class="status"><span class="dot" id="dot"></span><span id="st">Conectando…</span></div>
+      <div class="bpm"><span class="n" id="bpm">--</span><span class="u">bpm</span></div>
+      <div class="fraco peq" id="base-txt"></div>
+      <canvas id="graf" width="600" height="160"></canvas>
+    </div>
+
+    <div id="calib" class="card" hidden>
+      <h2>Calibrar o batimento normal</h2>
+      <p class="fraco">Fique parado e em silêncio por 20 segundos. Respire normal.</p>
+      <div class="barra"><i id="calib-bar"></i></div>
+      <button class="btn" id="calib-ir" disabled>Começar calibração</button>
+    </div>
+
+    <div id="painel-perg" class="card" hidden>
+      <h2 id="perg-tit">Faça uma pergunta</h2>
+      <textarea id="perg-txt" rows="2" placeholder="Digite a pergunta ou escolha uma abaixo"></textarea>
+      <div style="height:10px"></div><button class="btn" id="perguntar">Perguntar 🎯</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px"><b>Sugestões</b><button class="link" id="mais-sug">outras</button></div>
+      <div class="chips" id="sugs"></div>
+    </div>
+
+    <div id="rodada" class="card" hidden style="text-align:center">
+      <div class="fraco peq">Pergunta</div><div class="pergunta" id="r-perg"></div>
+      <div class="conta" id="r-conta" hidden>3</div>
+      <div id="r-medindo" hidden><div class="fraco">Responda em voz alta, olhando nos olhos 👀</div><div class="barra"><i id="r-bar"></i></div></div>
+    </div>
+
+    <div id="ver" hidden></div>
+
+    <div id="hist-box" class="card" hidden><h2>Placar da rodada</h2><div class="hist" id="hist"></div></div>
+    <p class="aviso">⚠️ Brincadeira: o batimento sobe com nervosismo, riso, vergonha ou café. Não serve como prova de nada, então não use para resolver briga séria. 😉</p>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const SB_URL='https://ryhyvzwqtktaaonznizn.supabase.co',SB_KEY='sb_publishable_Ji31DC1ihqZTR7gmLeYTLw_GHgBjWN0';
+const PERGUNTAS=["Você já fingiu que gostou de um presente meu?","Já stalkeou um ex essa semana?","Você já leu minhas mensagens escondido?","Já disse que estava chegando quando nem tinha saído de casa?","Você acha minha mãe chata?","Já falou mal de mim para alguém aqui?","Você comeu o último pedaço e pôs a culpa em outra pessoa?","Já fingiu que estava dormindo para não atender ligação?","Tem alguém nessa sala que você acha bonito(a)?","Você já mentiu a idade?","Já pegou dinheiro emprestado e 'esqueceu' de devolver?","Você já ouviu um áudio meu em 2x?","Já deu like sem querer em foto antiga de alguém?","Você já fingiu que entendeu uma piada?","Tem alguma conversa no seu celular que você apagaria agora?","Você já se arrependeu de um presente que deu?","Já fingiu estar doente para fugir de um compromisso?","Você já me achou chato(a) hoje?","Tem alguma série que você assistiu escondido, sem mim?","Já usou a senha de streaming de alguém sem pedir?"];
+const S={modo:null,papel:null,sensor:null,bpm:null,hist:[],base:null,calibrando:false,medindo:null,rodadas:[],ch:null,sala:null,ultEnvio:0,q:0};
+let sb=null;
+
+/* ---------- navegação ---------- */
+function tela(id){$$('section').forEach(s=>s.hidden=s.id!=='s-'+id);$('#sair').hidden=id==='home';scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(!b)return;const k=b.dataset.ir;
+  if(k==='local'){S.modo='local';S.papel='resp';tela('sensor')}
+  if(k==='criar'){S.modo='online';S.papel='resp';tela('sensor')}
+  if(k==='entrar'){S.modo='online';S.papel='perg';tela('entrar');setTimeout(()=>$('#cod').focus(),50)}});
+$('#sair').onclick=()=>location.reload();
+if(!navigator.bluetooth){$('#opt-ble').disabled=true;$('#opt-ble').style.opacity=.5;$('#ble-msg').hidden=false}
+
+/* ---------- sensores ---------- */
+function setStatus(t,c){$('#st').textContent=t;$('#dot').className='dot '+(c||'')}
+function novoBpm(b){if(!(b>=38&&b<=200))return;S.bpm=S.bpm==null?b:S.bpm*0.6+b*0.4;const t=Date.now();S.hist.push({t,b:S.bpm});const lim=t-90000;while(S.hist.length&&S.hist[0].t<lim)S.hist.shift();
+  $('#bpm').textContent=Math.round(S.bpm);if(S.modo==='online'&&S.papel==='resp'&&S.ch&&t-S.ultEnvio>900){S.ultEnvio=t;S.ch.send({type:'broadcast',event:'hr',payload:{b:Math.round(S.bpm),t}})}
+  if(!$('#calib').hidden&&!S.calibrando)$('#calib-ir').disabled=false}
+
+$$('[data-sensor]').forEach(b=>b.onclick=()=>iniciarSensor(b.dataset.sensor));
+async function iniciarSensor(tipo){S.sensor=tipo;tela('jogo');$('#calib').hidden=false;
+  if(S.modo==='online')await criarSala();
+  try{if(tipo==='demo')demo();else if(tipo==='ble')await ble();else await camera()}catch(e){setStatus('Não deu para conectar: '+(e.message||e),'ruim')}}
+
+function demo(){setStatus('Modo demonstração','ok');let base=68+Math.random()*10,susto=0;S.susto=()=>{susto=8+Math.random()*22};
+  setInterval(()=>{susto*=0.93;novoBpm(base+susto+Math.sin(Date.now()/4000)*2+(Math.random()-.5)*2)},500)}
+
+async function ble(){setStatus('Escolha a pulseira na lista…','med');
+  const dev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
+  setStatus('Conectando em '+(dev.name||'pulseira')+'…','med');const srv=await dev.gatt.connect();const s=await srv.getPrimaryService('heart_rate');const c=await s.getCharacteristic('heart_rate_measurement');
+  c.addEventListener('characteristicvaluechanged',ev=>{const v=ev.target.value,f=v.getUint8(0);novoBpm(f&1?v.getUint16(1,true):v.getUint8(1))});await c.startNotifications();
+  setStatus((dev.name||'Pulseira')+' conectada','ok');dev.addEventListener('gattserverdisconnected',()=>setStatus('Pulseira desconectou','ruim'))}
+
+async function camera(){setStatus('Abrindo a câmera…','med');
+  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:320},height:{ideal:240},frameRate:{ideal:30}},audio:false});
+  const v=$('#cam');v.srcObject=st;await v.play();const tr=st.getVideoTracks()[0];
+  try{await tr.applyConstraints({advanced:[{torch:true}]})}catch(e){}
+  const cv=$('#amostra'),cx=cv.getContext('2d',{willReadFrequently:true});const sig=[];let ultCalc=0;
+  setStatus('Cubra a câmera e o flash com a ponta do dedo','med');
+  (function loop(){if(v.readyState>=2){cx.drawImage(v,0,0,40,40);const d=cx.getImageData(0,0,40,40).data;let r=0,g=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1]}r/=1600;g/=1600;
+      const dedo=r>90&&r>g*1.8;const t=performance.now();sig.push({t,r,dedo});while(sig.length&&sig[0].t<t-10000)sig.shift();
+      if(t-ultCalc>1000){ultCalc=t;const ok=sig.filter(x=>x.dedo).length/sig.length>0.9&&sig.length>150;
+        if(!ok){setStatus('Cubra a câmera e o flash com a ponta do dedo','med')}else{const b=ppg(sig);if(b){setStatus('Lendo pelo dedo · não mexa','ok');novoBpm(b)}else setStatus('Segure firme, sem apertar…','med')}}}
+    requestAnimationFrame(loop)})()}
+function ppg(sig){const n=sig.length,x=sig.map(s=>s.r),t=sig.map(s=>s.t);const dt=(t[n-1]-t[0])/(n-1),w=Math.max(3,Math.round(1000/dt));
+  const det=x.map((v,i)=>{let a=0,c=0;for(let j=Math.max(0,i-w);j<=Math.min(n-1,i+w);j++){a+=x[j];c++}return v-a/c});
+  const sm=det.map((v,i)=>{let a=0,c=0;for(let j=Math.max(0,i-2);j<=Math.min(n-1,i+2);j++){a+=det[j];c++}return a/c});
+  const pk=[];const minD=330;for(let i=2;i<n-2;i++){if(sm[i]>0&&sm[i]>=sm[i-1]&&sm[i]>=sm[i+1]&&sm[i]>sm[i-2]&&sm[i]>sm[i+2]){if(!pk.length||t[i]-pk[pk.length-1]>minD)pk.push(t[i]);else if(sm[i]>sm[sig.findIndex(s=>s.t===pk[pk.length-1])])pk[pk.length-1]=t[i]}}
+  if(pk.length<5)return null;const iv=[];for(let i=1;i<pk.length;i++)iv.push(pk[i]-pk[i-1]);iv.sort((a,b)=>a-b);const m=iv[iv.length>>1];const b=60000/m;return b>=40&&b<=180?b:null}
+
+/* ---------- gráfico ---------- */
+function desenhar(){const c=$('#graf'),x=c.getContext('2d'),W=c.width,H=c.height;x.clearRect(0,0,W,H);const now=Date.now(),janela=60000;
+  const P=S.hist.filter(p=>p.t>now-janela);let lo=50,hi=110;if(P.length){lo=Math.min(...P.map(p=>p.b))-8;hi=Math.max(...P.map(p=>p.b))+8}
+  if(S.base){lo=Math.min(lo,S.base-10);hi=Math.max(hi,S.base+25);const y=H-(S.base-lo)/(hi-lo)*H;x.strokeStyle='rgba(255,255,255,.25)';x.setLineDash([6,6]);x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();x.setLineDash([])}
+  (S.marcas||[]).filter(m=>m>now-janela).forEach(m=>{const X=W-(now-m)/janela*W;x.fillStyle='rgba(255,61,127,.18)';x.fillRect(X,0,Math.min(W-X,12000/janela*W),H)});
+  if(P.length>1){x.strokeStyle='#ff3d7f';x.lineWidth=4;x.lineJoin='round';x.beginPath();P.forEach((p,i)=>{const X=W-(now-p.t)/janela*W,Y=H-(p.b-lo)/(hi-lo)*H;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()}
+  requestAnimationFrame(desenhar)}
+desenhar();
+
+/* ---------- calibração ---------- */
+$('#calib-ir').onclick=()=>{S.calibrando=true;$('#calib-ir').disabled=true;$('#calib-ir').textContent='Calibrando… fique parado';const t0=Date.now(),D=20000;
+  const it=setInterval(()=>{const p=(Date.now()-t0)/D;$('#calib-bar').style.width=Math.min(100,p*100)+'%';if(p>=1){clearInterval(it);const v=S.hist.filter(h=>h.t>t0).map(h=>h.b).sort((a,b)=>a-b);
+    if(v.length<5){$('#calib-ir').disabled=false;$('#calib-ir').textContent='Tentar de novo';S.calibrando=false;setStatus('Não li o batimento direito. Ajuste o sensor e tente de novo','ruim');return}
+    S.base=v[v.length>>1];S.calibrando=false;$('#calib').hidden=true;$('#base-txt').textContent='Normal: '+Math.round(S.base)+' bpm';enviar('base',{base:S.base});
+    if(S.modo==='local')mostrarPerguntas();else $('#sala-st').textContent=S.conectado?'Pronto! Quem pergunta já pode mandar a primeira.':'Calibrado. Agora é só passar o código para quem vai perguntar.'}},200)};
+
+/* ---------- perguntas ---------- */
+let sugIdx=0;function sugs(){const L=[...PERGUNTAS].sort(()=>Math.random()-.5).slice(0,6);$('#sugs').innerHTML=L.map(p=>`<button class="chip" type="button">${p}</button>`).join('')}
+$('#sugs').onclick=e=>{const c=e.target.closest('.chip');if(c){$('#perg-txt').value=c.textContent;$('#perg-txt').focus()}};$('#mais-sug').onclick=sugs;
+function mostrarPerguntas(){$('#painel-perg').hidden=false;$('#perg-tit').textContent=S.modo==='local'?'Agora outra pessoa faz a pergunta':'Faça uma pergunta';sugs()}
+$('#perguntar').onclick=()=>{const q=$('#perg-txt').value.trim();if(!q){$('#perg-txt').focus();return}$('#perg-txt').value='';
+  if(S.modo==='online'&&S.papel==='perg'){enviar('q',{q,id:Date.now()});$('#perguntar').disabled=true;$('#perguntar').textContent='Esperando a resposta…';rodadaVisual(q,true);return}
+  rodada(q)};
+
+function rodadaVisual(q,soVer){$('#ver').hidden=true;$('#rodada').hidden=false;$('#r-perg').textContent=q;$('#painel-perg').hidden=!!soVer?true:true;$('#r-conta').hidden=true;$('#r-medindo').hidden=false;$('#r-bar').style.width='0%';
+  const t0=Date.now();const it=setInterval(()=>{const p=(Date.now()-t0)/15000;$('#r-bar').style.width=Math.min(100,p*100)+'%';if(p>=1)clearInterval(it)},200)}
+
+function rodada(q,id){if(!S.base){alert('Calibre primeiro.');return}$('#ver').hidden=true;$('#painel-perg').hidden=true;$('#rodada').hidden=false;$('#r-perg').textContent=q;$('#r-medindo').hidden=true;
+  const pre=S.hist.filter(h=>h.t>Date.now()-6000).map(h=>h.b);const preM=pre.length?pre.reduce((a,b)=>a+b,0)/pre.length:S.bpm;
+  const c=$('#r-conta');c.hidden=false;let n=3;c.textContent=n;const cd=setInterval(()=>{n--;if(n>0){c.textContent=n;return}clearInterval(cd);c.hidden=true;$('#r-medindo').hidden=false;
+    const t0=Date.now(),D=12000;(S.marcas=S.marcas||[]).push(t0);if(S.susto&&Math.random()<0.6)setTimeout(S.susto,1500+Math.random()*3000);
+    const it=setInterval(()=>{const p=(Date.now()-t0)/D;$('#r-bar').style.width=Math.min(100,p*100)+'%';if(p<1)return;clearInterval(it);
+      const W=S.hist.filter(h=>h.t>=t0).map(h=>h.b);const pico=W.length?Math.max(...W):S.bpm;
+      const d=Math.max(pico-S.base,(pico-preM)*1.3,0);const r={q,pico:Math.round(pico),base:Math.round(S.base),d:Math.round(d)};S.rodadas.unshift(r);
+      $('#rodada').hidden=true;veredito(r);enviar('res',{...r,id})},200)},900)}
+
+function nivel(d){return d<5?['😇','Tranquilo','Coração nem ligou.','var(--ok)']:d<10?['🤨','Hmm…','Deu uma mexidinha.','var(--med)']:d<18?['😳','Suspeito!','O coração acelerou bonito.','#ff8a3d']:['🔥','Pegou fogo!','Disparou! Explica isso aí.','var(--ruim)']}
+function veredito(r){const [em,t,sub,cor]=nivel(r.d);const pos=Math.min(100,r.d/25*100);
+  $('#ver').hidden=false;$('#ver').innerHTML=`<div class="veredito card" style="border-color:${cor}"><div class="em">${em}</div><div class="t" style="color:${cor}">${t}</div><div class="fraco">${sub}</div>
+   <div class="medidor"><i style="left:calc(${pos}% - 3px)"></i></div><div class="fraco peq" style="display:flex;justify-content:space-between"><span>tranquilo</span><span>pegou fogo</span></div>
+   <p class="peq" style="margin:12px 0 0">Normal ${r.base} bpm → pico ${r.pico} bpm <b>(+${Math.max(0,r.pico-r.base)})</b></p>
+   ${S.papel==='resp'&&S.modo==='online'?'':'<div style="height:12px"></div><button class="btn" id="proxima">Próxima pergunta</button>'}</div>`;
+  const p=$('#proxima');if(p)p.onclick=()=>{$('#ver').hidden=true;mostrarPerguntas();$('#perguntar').disabled=false;$('#perguntar').textContent='Perguntar 🎯'};
+  $('#hist-box').hidden=false;$('#hist').innerHTML=S.rodadas.map(x=>`<div><span>${esc(x.q)}</span><b style="white-space:nowrap">${nivel(x.d)[0]} +${Math.max(0,x.pico-x.base)}</b></div>`).join('')}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- sala online ---------- */
+function cliente(){if(!sb)sb=supabase.createClient(SB_URL,SB_KEY,{realtime:{params:{eventsPerSecond:5}}});return sb}
+function enviar(ev,p){if(S.ch)S.ch.send({type:'broadcast',event:ev,payload:p})}
+function abrirCanal(cod,onOk){const c=cliente().channel('tm-'+cod,{config:{broadcast:{self:false}}});S.ch=c;
+  c.on('broadcast',{event:'hr'},({payload})=>{if(S.papel==='perg'){S.bpm=null;novoBpmRemoto(payload.b)}})
+   .on('broadcast',{event:'oi'},()=>{if(S.papel==='resp'){S.conectado=true;$('#sala-st').textContent=S.base?'Quem pergunta entrou. Pode começar!':'Quem pergunta entrou. Faça a calibração.';enviar('base',{base:S.base,sensor:S.sensor})}})
+   .on('broadcast',{event:'base'},({payload})=>{if(S.papel==='perg'){S.base=payload.base;if(S.base){$('#base-txt').textContent='Normal: '+Math.round(S.base)+' bpm';$('#espera').hidden=true;mostrarPerguntas()}}})
+   .on('broadcast',{event:'q'},({payload})=>{if(S.papel==='resp'){if(!S.base){enviar('aviso',{t:'Ainda calibrando, espere um pouco.'});return}rodada(payload.q,payload.id)}})
+   .on('broadcast',{event:'res'},({payload})=>{if(S.papel==='perg'){S.rodadas.unshift(payload);$('#rodada').hidden=true;veredito(payload)}})
+   .on('broadcast',{event:'aviso'},({payload})=>{if(S.papel==='perg'){alert(payload.t);$('#perguntar').disabled=false;$('#perguntar').textContent='Perguntar 🎯';$('#rodada').hidden=true;mostrarPerguntas()}})
+   .subscribe(st=>{if(st==='SUBSCRIBED')onOk&&onOk()})}
+function novoBpmRemoto(b){const t=Date.now();S.bpm=b;S.hist.push({t,b});while(S.hist.length&&S.hist[0].t<t-90000)S.hist.shift();$('#bpm').textContent=b;setStatus('Ao vivo','ok')}
+async function criarSala(){const L='ABCDEFGHJKMNPQRSTUVWXYZ23456789';S.sala=[...Array(4)].map(()=>L[Math.floor(Math.random()*L.length)]).join('');$('#sala-box').hidden=false;$('#sala-cod').textContent=S.sala;abrirCanal(S.sala)}
+$('#entrar').onclick=()=>{const c=$('#cod').value.trim().toUpperCase();if(c.length!==4){$('#cod').focus();return}S.sala=c;tela('jogo');$('#calib').hidden=true;
+  $('#sala-box').hidden=false;$('#sala-cod').textContent=c;$('#sala-st').textContent='Conectado. Esperando o batimento de quem responde…';setStatus('Esperando o batimento…','med');
+  $('#rodada').insertAdjacentHTML('beforebegin','<div id="espera" class="card fraco" style="text-align:center">Quem responde precisa fazer a calibração de 20 segundos. Assim que terminar, as perguntas aparecem aqui.</div>');
+  abrirCanal(c,()=>enviar('oi',{}))};
+$('#cod').addEventListener('keydown',e=>{if(e.key==='Enter')$('#entrar').click()});
+</script>
+</body>
+</html>
