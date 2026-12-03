@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1c120d">
+<title>Afinador de Violão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: uma ferramenta de músico, calma e precisa
+   IDEA o mostrador de um afinador clássico de agulha, sobre a madeira escura do braço do violão
+   PICTURE arco grande com agulha que se move, nota enorme no centro
+   COLOUR jacarandá #1c120d, marfim #f3e9d8, latão #d9a441, verde afinado #5fd38d, vermelho #ff7a59
+   TYPE Fraunces para a nota, Inter para o resto
+   LAYOUT coluna única: mostrador em cima, cordas (tarraxas) embaixo; no computador centralizado em 560px */
+:root{--bg:#1c120d;--bg2:#2a1b13;--ink:#f3e9d8;--fraco:#b9a68d;--lat:#d9a441;--ok:#5fd38d;--mal:#ff7a59;--linha:#4a3324}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(92deg,rgba(255,255,255,.012) 0 3px,transparent 3px 11px),radial-gradient(120% 70% at 50% 0%,#3a2518 0%,transparent 70%);z-index:-1}
+main{max-width:560px;margin:0 auto;padding-top:calc(18px + env(safe-area-inset-top,0px))}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:800 24px/1.1 Fraunces,Georgia,serif;margin:0;letter-spacing:-.01em}
+select{font:600 15px Inter,sans-serif;background:var(--bg2);color:var(--ink);border:1px solid var(--linha);border-radius:10px;padding:9px 12px;min-height:44px}
+.dial{position:relative;margin:18px 0 6px;aspect-ratio:1.55/1;width:100%}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.centro{position:absolute;left:0;right:0;bottom:4%;text-align:center}
+.nota{font:800 clamp(64px,20vw,104px)/1 Fraunces,Georgia,serif;letter-spacing:-.03em;transition:color .2s}
+.nota sub{font-size:.32em;vertical-align:baseline;color:var(--fraco);margin-left:2px}
+.hz{color:var(--fraco);font-size:14px;font-variant-numeric:tabular-nums}
+.dica{text-align:center;font-weight:600;font-size:18px;min-height:28px;margin:4px 0 18px}
+.ok{color:var(--ok)}.mal{color:var(--mal)}
+.cordas{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.corda{appearance:none;border:1px solid var(--linha);background:linear-gradient(#33221a,#25180f);color:var(--ink);border-radius:14px;padding:10px 2px 8px;cursor:pointer;min-height:72px;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;transition:border-color .15s,transform .1s}
+.corda b{font:800 24px/1 Fraunces,Georgia,serif}
+.corda small{font-size:11.5px;color:var(--fraco)}
+.corda[aria-pressed=true]{border-color:var(--lat);box-shadow:inset 0 0 0 1px var(--lat)}
+.corda.feita b{color:var(--ok)}
+.corda:active{transform:scale(.96)}
+.barra{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{appearance:none;flex:1 1 150px;min-height:48px;border-radius:12px;border:0;font:600 16px Inter,sans-serif;cursor:pointer}
+.btn.pri{background:var(--lat);color:#1c120d}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--linha)}
+.btn:focus-visible,.corda:focus-visible,select:focus-visible{outline:2px solid var(--lat);outline-offset:2px}
+.aviso{color:var(--fraco);font-size:13.5px;margin-top:16px;line-height:1.5}
+.erro{background:#3a1710;border:1px solid #7a2c1b;color:#ffd2c4;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14.5px}
+.inicio{position:absolute;inset:0;display:grid;place-items:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Afinador</h1>
+    <select id="afin" aria-label="Afinação">
+      <option value="padrao">Padrão (E A D G B E)</option>
+      <option value="meio">Meio tom abaixo</option>
+      <option value="dropd">Drop D (D A D G B E)</option>
+      <option value="dadgad">DADGAD</option>
+    </select>
+  </header>
+
+  <div class="dial" id="dial">
+    <svg id="svg" viewBox="0 0 310 200" aria-hidden="true"></svg>
+    <div class="centro">
+      <div class="nota" id="nota">–</div>
+      <div class="hz" id="hz">toque uma corda</div>
+    </div>
+  </div>
+  <div class="dica" id="dica"></div>
+
+  <div class="cordas" id="cordas"></div>
+
+  <div class="barra">
+    <button class="btn pri" id="ligar">Ligar microfone</button>
+    <button class="btn sec" id="ouvir">Ouvir a nota</button>
+  </div>
+  <div id="msg"></div>
+  <p class="aviso">Escolha a corda ou deixe em <b>automático</b> (nenhuma marcada) e toque uma corda solta por vez. Quando a agulha ficar no meio e a nota ficar verde, está afinada. Funciona melhor em lugar silencioso, com o celular perto da boca do violão.</p>
+</main>
+<script>
+{
+const AF={
+  padrao:[['E',2,82.41],['A',2,110.00],['D',3,146.83],['G',3,196.00],['B',3,246.94],['E',4,329.63]],
+  meio:[['D♯',2,77.78],['G♯',2,103.83],['C♯',3,138.59],['F♯',3,185.00],['A♯',3,233.08],['D♯',4,311.13]],
+  dropd:[['D',2,73.42],['A',2,110.00],['D',3,146.83],['G',3,196.00],['B',3,246.94],['E',4,329.63]],
+  dadgad:[['D',2,73.42],['A',2,110.00],['D',3,146.83],['G',3,196.00],['A',3,220.00],['D',4,293.66]]
+};
+const NOMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const $=id=>document.getElementById(id);
+let afin='padrao',sel=null,ctx=null,an=null,buf=null,rodando=false,hist=[],feitas=new Set(),ultimo=0,okDesde=0;
+try{const s=localStorage.getItem('afin');if(s&&AF[s]){afin=s;$('afin').value=s}}catch(e){}
+
+/* mostrador */
+const svg=$('svg'),CX=155,CY=178,R=140;
+function pol(a,r){const t=(a-90)*Math.PI/180;return [CX+r*Math.cos(t),CY+r*Math.sin(t)]}
+function arco(a1,a2,r){const [x1,y1]=pol(a1,r),[x2,y2]=pol(a2,r);return `M${x1} ${y1}A${r} ${r} 0 0 1 ${x2} ${y2}`}
+(function desenha(){let h=`<path d="${arco(-70,70,R)}" fill="none" stroke="#4a3324" stroke-width="14" stroke-linecap="round"/>`;
+  h+=`<path d="${arco(-7,7,R)}" fill="none" stroke="#5fd38d" stroke-width="14" stroke-linecap="round" opacity=".9"/>`;
+  for(let c=-50;c<=50;c+=5){const a=c*1.4,g=c%25===0,[x1,y1]=pol(a,R-14),[x2,y2]=pol(a,R-(g?32:22));h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c===0?'#5fd38d':'#b9a68d'}" stroke-width="${g?2.5:1.2}" stroke-linecap="round"/>`}
+  [[-50,'−50'],[-25,'−25'],[25,'+25'],[50,'+50']].forEach(([c,t])=>{const [x,y]=pol(c*1.4,R-46);h+=`<text x="${x}" y="${y+4}" fill="#b9a68d" font-size="11" text-anchor="middle" font-family="Inter">${t}</text>`});
+  const [bx,by]=pol(-70,R+20),[sx,sy]=pol(70,R+20);
+  h+=`<text x="${bx+14}" y="${by+34}" fill="#b9a68d" font-size="11" font-family="Inter" text-anchor="middle">baixo</text><text x="${sx-14}" y="${sy+34}" fill="#b9a68d" font-size="11" font-family="Inter" text-anchor="middle">alto</text>`;
+  h+=`<g id="ag" style="transition:transform .12s linear;transform-origin:${CX}px ${CY}px"><line x1="${CX}" y1="${CY-R+58}" x2="${CX}" y2="${CY-R+4}" stroke="#d9a441" stroke-width="4" stroke-linecap="round"/><circle cx="${CX}" cy="${CY-R+58}" r="4.5" fill="#d9a441"/></g>`;
+  svg.innerHTML=h})();
+const ag=()=>document.getElementById('ag');
+
+function cordas(){const C=AF[afin];$('cordas').innerHTML=C.map((c,i)=>`<button class="corda${feitas.has(i)?' feita':''}" data-i="${i}" aria-pressed="${sel===i}"><b>${c[0]}</b><small>${6-i}ª corda</small></button>`).join('');
+  document.querySelectorAll('.corda').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;sel=sel===i?null:i;hist=[];cordas();if(sel!==null&&!rodando)tom(AF[afin][sel][2])})}
+cordas();
+$('afin').onchange=e=>{afin=e.target.value;sel=null;feitas.clear();hist=[];try{localStorage.setItem('afin',afin)}catch(x){}cordas()};
+
+/* tom de referência */
+function tom(f){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain(),o2=ctx.createOscillator(),g2=ctx.createGain();
+  o.type='triangle';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=.3;const t=ctx.currentTime;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+2.2);
+  o.connect(g);o2.connect(g2);g2.connect(g);g.connect(ctx.destination);o.start(t);o2.start(t);o.stop(t+2.3);o2.stop(t+2.3)}catch(e){}}
+$('ouvir').onclick=()=>{const C=AF[afin];const i=sel!==null?sel:(ultimo>=0?ultimo:0);if(sel===null){sel=i;cordas()}tom(C[i][2])};
+
+/* detecção de altura (NSDF / McLeod) */
+function altura(x,sr){const n=x.length;let rms=0;for(let i=0;i<n;i++)rms+=x[i]*x[i];rms=Math.sqrt(rms/n);if(rms<0.008)return -1;
+  const minL=Math.floor(sr/700),maxL=Math.min(Math.floor(sr/60),n>>1),W=n-maxL,ns=new Float32Array(maxL+2);
+  for(let t=minL;t<=maxL+1;t++){let a=0,m=0;for(let i=0;i<W;i++){const p=x[i],q=x[i+t];a+=p*q;m+=p*p+q*q}ns[t]=m?2*a/m:0}
+  let max=0;const picos=[];let neg=false;
+  for(let t=minL+1;t<=maxL;t++){if(ns[t]<0)neg=true;if(neg&&ns[t]>ns[t-1]&&ns[t]>=ns[t+1]&&ns[t]>0){picos.push(t);if(ns[t]>max)max=ns[t]}}
+  if(max<0.5)return -1;const t=picos.find(t=>ns[t]>=0.88*max);
+  const a=ns[t-1],b=ns[t],c=ns[t+1],d=a-2*b+c,sh=d?0.5*(a-c)/d:0;return sr/(t+sh)}
+
+function nomeNota(f){const m=Math.round(12*Math.log2(f/440)+69);return [NOMES[(m%12+12)%12],Math.floor(m/12)-1]}
+function mostra(f){const C=AF[afin];let i=sel;
+  if(i===null){let b=1e9;C.forEach((c,k)=>{const d=Math.abs(1200*Math.log2(f/c[2]));if(d<b){b=d;i=k}})}
+  ultimo=i;const alvo=C[i][2],cents=1200*Math.log2(f/alvo);
+  const [nn,oc]=nomeNota(f),longe=Math.abs(cents)>60;
+  $('nota').innerHTML=`${nn}<sub>${oc}</sub>`;$('hz').textContent=`${f.toFixed(1)} Hz · alvo ${C[i][0]}${C[i][1]} (${alvo.toFixed(1)} Hz) · ${cents>0?'+':''}${Math.round(cents)} cents`;
+  const cl=Math.max(-50,Math.min(50,cents));ag().style.transform=`rotate(${cl*1.4}deg)`;
+  const d=$('dica'),n=$('nota'),afinada=Math.abs(cents)<=5;
+  n.className='nota '+(afinada?'ok':Math.abs(cents)>15?'mal':'');
+  if(afinada){d.className='dica ok';d.textContent=`Afinada! ${6-i}ª corda (${C[i][0]})`;
+    if(!okDesde)okDesde=performance.now();else if(performance.now()-okDesde>700&&!feitas.has(i)){feitas.add(i);cordas()}}
+  else{okDesde=0;d.className='dica mal';d.textContent=longe&&sel!==null?(cents<0?'Bem baixo: aperte bastante a tarraxa':'Bem alto: afrouxe bastante'):cents<0?'Baixa: aperte a corda um pouco ↑':'Alta: afrouxe a corda um pouco ↓'}
+  if(sel===null)document.querySelectorAll('.corda').forEach((b,k)=>b.setAttribute('aria-pressed',k===i?'true':'false'))}
+
+let silencio=0;
+function loop(){if(!rodando)return;an.getFloatTimeDomainData(buf);const f=altura(buf,ctx.sampleRate);
+  if(f>0&&f<1000){hist.push(f);if(hist.length>5)hist.shift();const s=[...hist].sort((a,b)=>a-b),med=s[s.length>>1];
+    if(hist.length>=3&&Math.abs(1200*Math.log2(f/med))<40)mostra(med);silencio=0}
+  else if(++silencio>40){hist=[];$('dica').textContent='';$('hz').textContent='toque uma corda';ag().style.transform='rotate(0deg)';$('nota').className='nota';if(sel===null)cordas()}
+  requestAnimationFrame(loop)}
+
+$('ligar').onclick=async()=>{const b=$('ligar');$('msg').innerHTML='';
+  if(rodando){rodando=false;try{window._st.getTracks().forEach(t=>t.stop())}catch(e){}b.textContent='Ligar microfone';$('nota').textContent='–';$('hz').textContent='microfone desligado';$('dica').textContent='';return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});window._st=st;
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();const src=ctx.createMediaStreamSource(st);
+    const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=55;an=ctx.createAnalyser();an.fftSize=4096;buf=new Float32Array(an.fftSize);
+    src.connect(hp);hp.connect(an);rodando=true;b.textContent='Desligar microfone';$('hz').textContent='toque uma corda';loop()}
+  catch(e){$('msg').innerHTML='<div class="erro">Não consegui usar o microfone. Libere o acesso ao microfone para este site nas configurações do navegador e tente de novo.</div>'}};
+}
+</script>
+</body>
+</html>
