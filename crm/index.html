@@ -973,7 +973,7 @@ let DS={},DSG='Todas',DSU='',DSM='rs';const dsK=()=>DSG+'|'+DSU;
 function vDest(){return `<div class="eyebrow">Notícias boas e pontos de atenção</div><h1 style="margin:0 0 4px">Destaques</h1><p class="sub" style="margin:0 0 14px">Resumo automático do último mês fechado por grupo de lojas, com faturamento por categoria. Atualiza a cada importação de vendas.</p><div id="ds-box"><div class="card"><p class="muted" style="margin:0">Carregando…</p></div></div>`}
 function dsRender(){const box=$('#ds-box'),X0=DS[dsK()];if(!box||!X0)return;const T=DSM==='t';
   const X=T?{...X0,total:X0.kg_m,total_ly:X0.kg_m_ly,ytd:X0.kg_ytd,ytd_ly:X0.kg_ytd_ly,recorde:false,tops:[],cats:(X0.cats||[]).map(c=>({...c,y0:c.y,m:c.km,ml:c.kml,y:c.kg,yl:c.kgl})),serie:(X0.serie||[]).map(z=>({...z,v:z.k}))}:X0;
-  const tn=v=>{v=(+v||0)/1000;return (v>=100?Math.round(v).toLocaleString('pt-BR'):v.toLocaleString('pt-BR',{maximumFractionDigits:1}))+' t'};
+  const tn=v=>{v=+v||0;if(Math.abs(v)<1000)return Math.round(v).toLocaleString('pt-BR')+' kg';v=v/1000;return (v>=100?Math.round(v).toLocaleString('pt-BR'):v.toLocaleString('pt-BR',{maximumFractionDigits:1}))+' t'};
   const br=v=>T?tn(v):'R$ '+Math.round(+v||0).toLocaleString('pt-BR'),brM=v=>{if(T)return tn(v);v=+v||0;return Math.abs(v)>=1e6?'R$ '+(v/1e6).toFixed(2).replace('.',',')+' mi':Math.abs(v)>=1e3?'R$ '+Math.round(v/1e3).toLocaleString('pt-BR')+' mil':br(v)};
   const vr=(a,b)=>b?(a/b-1):null,pc=v=>v==null?'—':(v>=0?'+':'')+Math.round(v*100)+'%',cor=v=>v==null?'inherit':v>=0?'var(--ok)':'var(--ruim)';
   const mN=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR',{month:'long'}),mA=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR',{month:'short',year:'2-digit'}).replace('. de ','/').replace('.','');
