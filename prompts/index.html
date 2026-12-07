@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Prompts · Hélice</title>
+<link rel="icon" href="/marca/helice-simbolo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--fundo:#0b1124;--fundo-2:#10183a;--sup:#141e44;--borda:#24305e;--borda-2:#33427a;--texto:#e9edfb;--suave:#9aa6c8;--fraco:#6c789c;--azul:#5b8cff;--ciano:#2fd6e8;--ok:#3ddc97;--amarelo:#ffcc4d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--fundo);color:var(--texto);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:1080px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{padding-top:calc(28px + env(safe-area-inset-top,0px));padding-bottom:8px}
+.marca{display:flex;align-items:center;gap:10px;color:var(--suave);font-size:14px;font-weight:500}
+.marca img{width:26px;height:26px}
+h1{font-size:clamp(32px,5.5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:18px 0 10px;font-weight:800}
+h1 span{background:linear-gradient(100deg,var(--azul),var(--ciano));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--suave);max-width:640px;margin:0 0 22px}
+.busca{position:sticky;top:0;z-index:5;background:linear-gradient(var(--fundo) 80%,transparent);padding:12px 0 14px}
+.busca input{width:100%;font:16px Geist,sans-serif;color:var(--texto);background:var(--sup);border:1px solid var(--borda-2);border-radius:14px;padding:14px 16px;outline:none}
+.busca input:focus{border-color:var(--azul)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{appearance:none;font:500 14px Geist,sans-serif;color:var(--suave);background:transparent;border:1px solid var(--borda-2);border-radius:99px;padding:8px 14px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--azul);border-color:var(--azul);color:#fff}
+.chip:focus-visible,.copiar:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+section{margin-top:28px}
+section h2{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+section .desc{color:var(--fraco);font-size:14px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.p{background:var(--sup);border:1px solid var(--borda);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.p .quando{font-size:12.5px;color:var(--fraco)}
+.p .txt{font-size:15.5px;line-height:1.5}
+.p .txt b{color:var(--amarelo);font-weight:500;font-family:"Geist Mono",monospace;font-size:14px}
+.copiar{align-self:flex-start;appearance:none;font:600 13.5px Geist,sans-serif;color:var(--texto);background:var(--fundo-2);border:1px solid var(--borda-2);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:38px}
+.copiar.ok{border-color:var(--ok);color:var(--ok)}
+.habitos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.h{border-left:3px solid var(--ciano);padding:6px 0 6px 14px}
+.h b{display:block;font-size:16px;margin-bottom:2px}
+.h span{color:var(--suave);font-size:14.5px}
+.vazio{color:var(--fraco);padding:24px 0}
+footer{color:var(--fraco);font-size:13px;margin-top:40px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="marca"><img src="/marca/helice-simbolo.svg" alt="">Hélice Sites &amp; Sistemas</div>
+    <h1>Prompts para trabalhar <span>com o Claude</span></h1>
+    <p class="sub">Copie, troque o que está em amarelo e mande. Página interna da Hélice, fora do Google.</p>
+  </header>
+  <div class="busca">
+    <input id="q" type="search" placeholder="Buscar prompt… (ex.: post, cliente, ideia)" autocomplete="off">
+  </div>
+  <div class="chips" id="chips"></div>
+  <main id="lista"></main>
+  <section id="sec-habitos">
+    <h2>3 hábitos que mais melhoram a resposta</h2>
+    <div class="habitos">
+      <div class="h"><b>Dê o objetivo, não só a tarefa</b><span>"É para mandar ao cliente amanhã" muda muito o que sai.</span></div>
+      <div class="h"><b>Mande o material junto</b><span>Print, planilha, PDF, link. Com o original o erro cai.</span></div>
+      <div class="h"><b>Diga o que não gostou</b><span>"Ficou longo", "formal demais", "não era isso". O ajuste é na hora.</span></div>
+    </div>
+  </section>
+  <footer>Hélice Sites &amp; Sistemas · uso interno</footer>
+</div>
+<script>
+{
+const D=[
+ {c:'Jeito de pedir',d:'Frases para pôr antes de qualquer pedido.',p:[
+  ['Ainda está pensando','Antes de fazer, me diz se faz sentido para o meu momento e o que você precisa de mim.'],
+  ['Já está decidido','Faz direto, sem me perguntar, e no final me resume em 3 linhas o que foi feito.'],
+  ['Quer escolher','Me dá 3 opções diferentes para [o que você precisa] e diz qual você escolheria e por quê.'],
+  ['Controlar o tamanho','Me responde em no máximo [5] linhas.'],
+  ['Quer entender a fundo','Pode detalhar: quero entender o porquê de cada passo.'],
+  ['Antes de mandar para alguém','Confere os números e os nomes antes de me entregar. Isso vai para [quem vai ler].'],
+  ['Continuar de onde parou','Lembra do [projeto]? Quero continuar de onde paramos: [o que falta].']]},
+ {c:'Clientes Hélice',d:'Prospecção, propostas e atendimento.',p:[
+  ['Vale a pena oferecer?','Estuda [nome ou @ do negócio] e me diz se vale oferecer site, qual plano da tabela da Hélice e por quê.'],
+  ['Amostra de site','Faz uma amostra de site para [cliente], no visual do segmento [ex.: fisioterapia], com fotos reais de pessoas, não desenho.'],
+  ['Primeira mensagem','Escreve a primeira mensagem para [cliente] no WhatsApp: curta, humana, sem parecer robô, mostrando a amostra [link].'],
+  ['O cliente respondeu','O cliente respondeu isso: [cole o texto ou mande o print]. O que eu respondo? Me dá 2 versões.'],
+  ['Proposta','Monta a proposta para [cliente] com o plano [Vitrine / Essencial / Profissional / Gestão], o que está incluso e próximos passos.'],
+  ['Objeção de preço','O cliente achou caro o plano [plano]. Me ajuda a responder sem baixar o preço, mostrando o valor.'],
+  ['Google Meu Negócio','Deixa o Google Meu Negócio de [cliente] completo: descrição, serviços, horários e primeira postagem. Me mostra antes de publicar.']]},
+ {c:'Conteúdo e Instagram',d:'Posts, legendas e calendário.',p:[
+  ['Semana de posts','Faz [7] posts para o Instagram de [cliente], 1 por dia, no modelo da Hélice. Quero aprovar antes de publicar.'],
+  ['Legenda','Escreve a legenda para esta foto [anexo] de [cliente]: tom [leve / profissional], com chamada para o WhatsApp.'],
+  ['Ideias de pauta','Me dá 15 ideias de post para [segmento] que gerem conversa nos comentários.'],
+  ['Anúncio','Escreve 3 versões de anúncio para [produto/serviço], público [quem], com no máximo 125 caracteres.'],
+  ['Revisar texto','Revisa esse texto [cole aqui]: corrige erros e deixa mais claro, sem mudar o meu jeito de falar.']]},
+ {c:'Ideias e negócios',d:'Testar antes de gastar.',p:[
+  ['Ideia nova','Tenho uma ideia: [ideia]. Me diz com sinceridade se cabe no meu momento (pouco dinheiro, sem audiência), qual o risco e qual o menor teste possível.'],
+  ['É permitido?','Isso é permitido no Brasil: [situação]? Pesquisa e me mostra a fonte.'],
+  ['Fazer a conta','Faz a conta: quanto preciso vender de [produto] a [preço] para pagar [custo] por mês.'],
+  ['Primeiro cliente','Como eu consigo os 10 primeiros clientes para [produto] sem gastar mais que [valor]?'],
+  ['Concorrência','Pesquisa quem já faz [ideia] no Brasil, quanto cobram e onde eu posso ser diferente.'],
+  ['Nome e marca','Me dá 10 nomes para [projeto], curtos, fáceis de falar e com domínio .com.br provavelmente livre.']]},
+ {c:'Aprender e decidir',d:'Pensar melhor, não só fazer mais.',p:[
+  ['Explicar simples','Me explica [assunto] como se eu fosse leigo, com um exemplo do meu dia a dia.'],
+  ['Opinião sincera','Qual a sua opinião sincera sobre [decisão]? Pode discordar de mim.'],
+  ['Advogado do diabo','Faz o papel de [chefe / cliente / sócio] e critica esse plano como ele criticaria: [plano].'],
+  ['Prós e contras','[Opção A] ou [opção B]? Me mostra o que eu ganho e perco em cada uma e o que você faria.'],
+  ['Resumo','Resume esse [vídeo / texto / PDF] em 5 pontos e diz o que eu posso aplicar já: [link ou anexo].'],
+  ['Plano da semana','Me ajuda a montar minha semana: tenho [compromissos] e quero avançar em [projetos]. O que faço primeiro?']]}
+];
+const $=id=>document.getElementById(id),esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+let cat='Todos';
+$('chips').innerHTML=['Todos',...D.map(x=>x.c)].map(c=>`<button class="chip" type="button" data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}</button>`).join('');
+function render(){const q=norm($('q').value.trim());let n=0;
+  $('lista').innerHTML=D.filter(g=>cat==='Todos'||g.c===cat).map(g=>{const P=g.p.filter(([w,t])=>!q||norm(w+' '+t+' '+g.c).includes(q));n+=P.length;if(!P.length)return'';
+    return `<section><h2>${esc(g.c)}</h2><p class="desc">${esc(g.d)}</p><div class="grid">${P.map(([w,t])=>`<div class="p"><div class="quando">${esc(w)}</div><div class="txt">${esc(t).replace(/\[([^\]]+)\]/g,'<b>[$1]</b>')}</div><button class="copiar" type="button" data-t="${esc(t)}">Copiar</button></div>`).join('')}</div></section>`}).join('')||'';
+  if(!n)$('lista').innerHTML='<p class="vazio">Nenhum prompt com essa busca.</p>';
+  $('sec-habitos').hidden=!!q;
+  document.querySelectorAll('.copiar').forEach(b=>b.onclick=async()=>{const t=b.dataset.t;try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(x){}a.remove()}b.textContent='Copiado ✓';b.classList.add('ok');setTimeout(()=>{b.textContent='Copiar';b.classList.remove('ok')},1600)})}
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cat=b.dataset.c;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+$('q').oninput=render;render();
+}
+</script>
+</body>
+</html>
