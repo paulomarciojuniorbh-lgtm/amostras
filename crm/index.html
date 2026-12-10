@@ -208,7 +208,7 @@ function rotular(){document.querySelectorAll('.rolafim:not([data-r])').forEach(e
 new MutationObserver(()=>{cancelAnimationFrame(rotular._r);rotular._r=requestAnimationFrame(rotular)}).observe(document.body,{childList:true,subtree:true});
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 const FORM={atacarejo:'Atacarejo',varejo:'Varejo',conveniencia:'Conveniência',mais_fraldas:'Mais Fraldas',farma:'Farma',atacado:'Atacado'};
-const PERF={exec:'Executivo de contas',coord:'Coordenador',promotor:'Promotor',ga:'Gerente de Área (GA)',gr:'Gerente Regional Nordeste'};
+const PERF={exec:'Executivo de contas',coord:'Coordenador',promotor:'Promotor',ga:'Gerente de Área (GA)',gr:'Gerente Regional Nordeste',mateus:'Mateus · envio de rebaixas'};
 const GERENTE=p=>p==='ga'||p==='gr';
 const pctPill=p=>p==null?'<span class="pill p-nd">sem checagem</span>':`<span class="pill ${p>=90?'p-ok':p>=70?'p-med':'p-ruim'}">${String(p).replace('.',',')}%</span>`;
 function ontem(){const h=new Date(((typeof D!=='undefined'&&D&&D.hoje)||new Date().toISOString().slice(0,10))+'T12:00');h.setDate(h.getDate()-1);return h.toISOString().slice(0,10)}
@@ -226,6 +226,9 @@ async function carregar(){
   try{D=await rpc('crm_painel',{p_token:TOK})}catch(e){$('#app').innerHTML='<div class="gate"><h1>Sem conexão</h1><p class="sub">Confira a internet e tente de novo.</p><button class="btn" onclick="location.reload()">Tentar de novo</button></div>';return}
   if(!D.ok){try{localStorage.removeItem('helice_crm_tok')}catch(e){}TOK=null;gate('Entre com seu usuário e senha. Se ainda não tem, peça ao seu executivo de contas.');return}
   rpc('crm_registrar_acesso',{p_token:TOK,p_ua:navigator.userAgent.slice(0,200)}).catch(()=>{});
+  if(D.eu.perfil==='mateus'){$('#eu').innerHTML=`<b>${esc(D.eu.nome)}</b><span class="perf">${PERF.mateus} · </span><a href="#" id="minha-senha" style="color:#b8c3e6">senha</a> · <a href="#" id="sair" style="color:#b8c3e6">sair</a>`;
+    $('#sair').onclick=async e=>{e.preventDefault();if(confirm('Sair deste aparelho?')){await rpc('crm_sair',{p_token:TOK}).catch(()=>{});try{localStorage.removeItem('helice_crm_tok')}catch(x){}location.reload()}};
+    $('#minha-senha').onclick=e=>{e.preventDefault();trocarSenha()};const n=$('#nav');n.hidden=true;n.innerHTML='';render();return}
   D.P=Object.fromEntries(D.pessoas.map(p=>[p.id,p]));D.PT=Object.fromEntries(D.pontos.map(p=>[p.id,p]));
   if(D.eu.perfil!=='promotor')await carregarVis();
   if(['exec','coord','ga','gr'].includes(D.eu.perfil))await carregarPeds();
@@ -247,6 +250,7 @@ function gate(msg){$('#app').innerHTML=`<div class="gate login"><div class="eyeb
     TOK=r.token;try{localStorage.setItem('helice_crm_tok',TOK)}catch(x){}carregar()};
   return;$('#app').innerHTML=`<div class="gate"><h1>Hélice CRM</h1><p class="sub">${msg||''}</p></div>`}
 function render(){
+  if(D.eu.perfil==='mateus'){$('#app').innerHTML=vMateus();ligarMateus();return}
   if(D.eu.perfil==='promotor'){$('#app').innerHTML=vPromotor();ligarPromotor();return}
   $('#app').innerHTML=({painel:vPainel,plano:vPlano,ped:vPed,abast:vAbast,reb:vReb,estq:vEstq,dest:vDest,contr:vContr,skus:vSkus,lojas:vLojas,vis:vVis,equipe:vEquipe,pend:vPend,band:vBand,imp:vImp})[aba]();
   ({plano:ligarPlano,ped:ligarPed,abast:ligarAbast,reb:ligarReb,estq:ligarEstq,dest:ligarDest,contr:ligarContr,skus:ligarSkus,lojas:ligarLojas,vis:ligarVis,equipe:ligarEquipe,pend:ligarPend,painel:ligarPainel,band:ligarBand,imp:ligarImp})[aba]?.();
@@ -320,9 +324,9 @@ function vEquipe(){
     <div class="kpi ${nunca?'k-med':'k-ok'}"><small>Nunca entraram</small><b>${nunca}</b><span>desde que o registro começou</span></div>
     <div class="kpi ${semSenha?'k-ruim':'k-ok'}"><small>Sem senha</small><b>${semSenha}</b><span>${semSenha?'ainda entram pelo link antigo':'todos com senha'}</span></div>
   </div>
-  ${ex?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn" data-novo="promotor">+ Promotor</button><button class="btn sec" data-novo="coord">+ Coordenador</button><button class="btn sec" data-novo="exec">+ Executivo</button><button class="btn sec" data-novo="ga">+ Gerente de Área (GA)</button><button class="btn sec" data-novo="gr">+ Gerente Regional</button></div>`:''}
+  ${ex?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn" data-novo="promotor">+ Promotor</button><button class="btn sec" data-novo="coord">+ Coordenador</button><button class="btn sec" data-novo="mateus">+ Mateus (envia rebaixas)</button><button class="btn sec" data-novo="exec">+ Executivo</button><button class="btn sec" data-novo="ga">+ Gerente de Área (GA)</button><button class="btn sec" data-novo="gr">+ Gerente Regional</button></div>`:''}
   ${sec('Gerente Regional Nordeste','gr','Vê todo o negócio. Não altera dados.')}${sec('Gerentes de Área (GA)','ga','Veem todo o negócio. Não alteram dados.')}
-  ${sec('Executivos','exec','Veem e editam tudo.')}${sec('Coordenadores','coord','')}${sec('Promotores','promotor','')}`;
+  ${sec('Executivos','exec','Veem e editam tudo.')}${sec('Coordenadores','coord','')}${sec('Promotores','promotor','')}${sec('Mateus · envio de rebaixas','mateus','Só veem a tela para enviar o relatório de validade. Não veem lojas, vendas, estoque nem nada da Mondelez.')}`;
 }
 function ligarEquipe(){
   document.querySelectorAll('[data-novo]').forEach(b=>b.onclick=()=>formPessoa({perfil:b.dataset.novo}));
@@ -368,7 +372,7 @@ function trocarSenha(){
 }
 function formPessoa(p){
   const cs=D.pessoas.filter(x=>x.perfil==='coord');
-  abrir(`<div class="cab"><h1>${p.id?'Editar':'Novo'} ${({coord:'coordenador',promotor:'promotor',exec:'executivo',ga:'Gerente de Área (GA)',gr:'Gerente Regional Nordeste'})[p.perfil]}</h1><button class="fechar" aria-label="Fechar">×</button></div><div class="corpo"><div class="card"><div class="campos">
+  abrir(`<div class="cab"><h1>${p.id?'Editar':'Novo'} ${({coord:'coordenador',promotor:'promotor',exec:'executivo',ga:'Gerente de Área (GA)',gr:'Gerente Regional Nordeste',mateus:'usuário do Mateus (envia rebaixas)'})[p.perfil]}</h1><button class="fechar" aria-label="Fechar">×</button></div><div class="corpo"><div class="card"><div class="campos">
   <label class="full">Nome<input id="p-n" value="${esc(p.nome||'')}" autocomplete="off"></label>
   <label>WhatsApp<input id="p-t" value="${esc(p.telefone||'')}" inputmode="tel" placeholder="(98) 9 0000-0000"></label>
   <label>Data de nascimento<input id="p-d" type="date" value="${p.nascimento||''}"></label>
@@ -1074,7 +1078,7 @@ async function rebLer(fs){const box=$('#imp-reb-box');box.innerHTML='<p class="m
     $('#reb-go').onclick=async()=>{const b=$('#reb-go'),st=$('#reb-st');b.disabled=true;st.textContent='Enviando…';
       const r=await rpc('crm_rebaixa_importar',{p_token:TOK,p_linhas:L,p_arquivo:arqs.join(', ')}).catch(()=>null);
       if(!r||!r.ok){st.textContent='Não importou: '+((r&&r.erro)||'erro de conexão');b.disabled=false;return}
-      st.innerHTML=`✓ ${r.novos} novos e ${r.atualizados} atualizados. Veja na guia <b>Rebaixas</b>.`;RB=null}}
+      st.innerHTML=D.eu.perfil==='mateus'?`✓ Recebido: ${r.novos} pedidos novos e ${r.atualizados} atualizados. Obrigado!`:`✓ ${r.novos} novos e ${r.atualizados} atualizados. Veja na guia <b>Rebaixas</b>.`;RB=null;if(D.eu.perfil==='mateus')mtHist()}}
   catch(e){box.innerHTML=`<p style="color:var(--ruim)">${esc(e.message||'Não consegui ler o arquivo.')}</p>`}}
 function vReb(){return `<div class="eyebrow">Pedidos do Mateus por validade</div><h1 style="margin:0 0 4px">Rebaixas</h1><p class="sub" style="margin:0 0 14px">Aprove ou reprove os pedidos de rebaixa. Do lado de cada pedido aparece o estoque e a venda da loja para ajudar a decidir.</p><div id="rb-box"><div class="card"><p class="muted" style="margin:0">Carregando…</p></div></div>`}
 function rbRender(){const box=$('#rb-box');if(!box||!RB)return;const exe=D.eu.perfil==='exec',hoje=new Date(RB.hoje+'T12:00');
@@ -1100,6 +1104,13 @@ function rbRender(){const box=$('#rb-box');if(!box||!RB)return;const exe=D.eu.pe
     if(!r||!r.ok){toast('Não consegui salvar.');return}RB.itens.forEach(x=>{if(ids.includes(x.id)){x.dec=k;x.dem=new Date().toISOString()}});RBF.sel.clear();toast(k==='aprovada'?ids.length+' aprovadas.':k==='reprovada'?ids.length+' reprovadas.':'Voltaram para pendente.');rbRender()};
   const a=$('#rb-ap');if(a)a.onclick=()=>dec('aprovada');const rp=$('#rb-rp');if(rp)rp.onclick=()=>dec('reprovada');const vt=$('#rb-vt');if(vt)vt.onclick=()=>dec('pendente')}
 function ligarReb(){if(RB){rbRender();return}rpc('crm_rebaixa_lista',{p_token:TOK}).then(r=>{if(!r||!r.ok){$('#rb-box').innerHTML='<div class="card">Sem acesso.</div>';return}RB=r;rbRender()}).catch(()=>{$('#rb-box').innerHTML='<div class="card">Não consegui carregar agora.</div>'})}
+/* ---------- Tela do Mateus (só envio de rebaixa) ---------- */
+function vMateus(){return `<div class="eyebrow">Grupo Mateus · Mondelez</div><h1 style="margin:0 0 4px">Enviar pedidos de rebaixa</h1><p class="sub" style="margin:0 0 14px">Envie aqui o relatório de validade (rebaixa) da Mondelez. Pode enviar o mesmo pedido mais de uma vez: ele é atualizado, não duplica.</p>
+  <div class="card"><h2>Relatório de validade</h2><p class="muted" style="margin:0 0 10px">Arquivo Excel com as colunas FILIAL, PRODUTO, PcoVar R$, QtdSolicitacao, VERBA e Dt.Validade. Dá para escolher mais de um arquivo de uma vez.</p><input type="file" accept=".xlsx,.xls,.csv" id="imp-reb" multiple><div id="imp-reb-box"></div></div>
+  <div class="card"><h2>Meus envios</h2><div id="mt-hist"><p class="muted" style="margin:0">Carregando…</p></div></div>`}
+function mtHist(){rpc('crm_rebaixa_minhas',{p_token:TOK}).then(r=>{const b=$('#mt-hist');if(!b)return;const E=(r&&r.envios)||[];
+  b.innerHTML=E.length?`<div class="tab-scroll"><table class="tc"><thead><tr><th>Arquivo</th><th>Enviado em</th><th class="num">Pedidos</th><th class="num">Lojas</th></tr></thead><tbody>${E.map(e=>`<tr><td>${esc(e.arquivo||'—')}</td><td>${new Date(e.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td><td class="num">${e.n}</td><td class="num">${e.lojas}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Nenhum envio ainda.</p>';rotular()}).catch(()=>{})}
+function ligarMateus(){const i=$('#imp-reb');if(i)i.onchange=e=>rebLer([...e.target.files]);mtHist()}
 let EF=null,EFF={uf:'',b:'',perfil:'',ord:'impacto',q:'',n:60};
 const EFP={efic:['Eficiente','var(--ok)','Vendas crescendo e estoque saudável'],vende:['Vende apesar do estoque','var(--azul)','Cresce, mas com ruptura ou estoque parado: arrumar o estoque destrava mais venda'],giro:['Tem produto, não gira','var(--med)','Estoque ok e vendas caindo: o problema é exposição, preço ou execução'],crit:['Crítica','var(--ruim)','Vendas caindo e estoque ruim'],nova:['Loja nova','#8a94a6','Sem base de 2025 para comparar']};
 const efPerfil=x=>x.sv==null?'nova':x.sv>=50&&x.se>=50?'efic':x.sv>=50?'vende':x.se>=50?'giro':'crit';
