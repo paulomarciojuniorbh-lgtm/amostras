@@ -1055,7 +1055,7 @@ function ptSugFam(alvo,K){const gp=K.reduce((a,k)=>a+(+k.g||0)/(k.un_cx*k.cx_pal
 function ptXlsSku(L){const uf=PTF.uf,ids=new Set(L.map(l=>l.id));if(!ids.size){toast('Nenhuma loja no filtro');return}const bt=$('#pt-xsku');bt.disabled=true;bt.textContent='Gerando…';
   Promise.all([xlsxLib(),rpc('crm_pontos_skus',uf?{p_token:TOK,p_uf:uf}:{p_token:TOK})]).then(([,r])=>{if(!r||!r.ok)throw 0;const X=XLSX.utils,wb=X.book_new(),r2=v=>Math.round((+v||0)*100)/100;
     const by={};r.skus.forEach(k=>{if(ids.has(k.l))(by[k.l]=by[k.l]||[]).push(k)});const rows=[],res=[],pe=[];
-    const eNm=(p,q)=>/^Ponto Extra \d/.test(p)?p:p==='Ponto Extra'?(q>1?q+' Pontos Extras':'1 Ponto Extra'):p==='BackLight'?(q>1?q+' Backlights':'1 Backlight'):p==='Display'?q+(q>1?' Displays':' Display'):p==='Cubetas'?q+(q>1?' Cubetas':' Cubeta'):p==='Ponta de gôndola'?q+(q>1?' Pontas de gôndola':' Ponta de gôndola'):q+' '+p;
+    const eNm=(p,q)=>/^Ponto Extra \d/.test(p)?p:p==='BackLight'?'Backlight':p==='Cubetas'?'Cubeta':p;
     const eDiv=(sug,E)=>{const t=E.reduce((a,e)=>a+(+e.v||0),0);if(!t)return [];let s=0;return E.map((e,i)=>{const u=i===E.length-1?sug-s:Math.round(sug*(+e.v)/t);s+=u;return {nome:eNm(e.p,+e.q),un:Math.max(0,u)}})};
     L.forEach(l=>{const K=by[l.id]||[];let addL=0;PT_FAM.forEach(f=>{const KF=K.filter(k=>k.familia===f);if(!KF.length)return;addL+=ptSugFam(ptNec(l,f),KF);const E=((l.esp||{})[f])||[];
         KF.forEach(k=>{const P=eDiv(k.sug,E);rows.push([l.uf||'',l.id,nomeB(l.nome)||l.nome,l.tipo,f,k.produto,P.length?P.map(p=>p.nome).join(' + '):'sem espaço',+k.g||0,k.sug,P.map(p=>p.nome+': '+p.un.toLocaleString('pt-BR')+' un').join(' · '),k.add,k.un_cx,k.add/k.un_cx,r2(ptNec(l,f)),+k.v30||0,+k.est||0]);
