@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Na estrada · Diário de viagem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ceu:#7dd3fc;--ceu2:#e0f2fe;--sol:#fbbf24;--laranja:#fb923c;--rosa:#f472b6;--verde:#34d399;--roxo:#8b5cf6;--tinta:#1e1b4b;--papel:#fffdf7;--borda:3px solid var(--tinta);--sombra:5px 5px 0 var(--tinta)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Nunito,system-ui,sans-serif;color:var(--tinta);background:linear-gradient(180deg,var(--ceu) 0,var(--ceu2) 420px,#fef9c3 100%);min-height:100vh}
+h1,h2,h3,.baloo{font-family:'Baloo 2',Nunito,sans-serif;margin:0;line-height:1.1}
+.wrap{max-width:1000px;margin:0 auto;padding:16px 16px 80px}
+.nuvem{position:absolute;background:#fff;border-radius:99px;opacity:.85}
+.topo{position:relative;padding:18px 0 8px;overflow:hidden}
+.topo h1{font-size:clamp(30px,7vw,52px);font-weight:800;text-shadow:3px 3px 0 #fff}
+.topo .sub{font-weight:800;font-size:17px;margin-top:6px}
+.selo{position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;background:#fff;border:var(--borda);border-radius:99px;padding:4px 12px;font-weight:800;font-size:14px;box-shadow:3px 3px 0 var(--tinta)}
+.selo .dot{width:10px;height:10px;border-radius:50%;background:#9ca3af}
+.selo.on .dot{background:#22c55e;animation:pulsa 1.4s infinite}
+@keyframes pulsa{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.card{background:var(--papel);border:var(--borda);border-radius:22px;box-shadow:var(--sombra);padding:16px;margin:16px 0}
+.card h2{font-size:24px;font-weight:800;margin-bottom:10px}
+#mapa{height:420px;border:var(--borda);border-radius:22px;box-shadow:var(--sombra);margin:14px 0;z-index:0}
+.estrada{position:relative;height:56px;background:#4b5563;border:var(--borda);border-radius:16px;margin:8px 0 4px;overflow:hidden}
+.estrada:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:4px dashed #fde68a;transform:translateY(-50%)}
+.estrada .carro{position:absolute;top:50%;transform:translate(-50%,-55%);font-size:34px;transition:left 1s;filter:drop-shadow(2px 2px 0 #0004)}
+.estrada .fl{position:absolute;top:50%;transform:translateY(-50%);font-size:24px}
+.pontas{display:flex;justify-content:space-between;font-weight:800;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{border:var(--borda);border-radius:18px;padding:10px 12px;background:#fff;box-shadow:3px 3px 0 var(--tinta)}
+.stat small{display:block;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.04em;opacity:.7}
+.stat b{font-family:'Baloo 2';font-size:28px;font-weight:800;line-height:1.1}
+.stat span{display:block;font-size:12.5px;font-weight:600;opacity:.75}
+.s1{background:#fef3c7}.s2{background:#dcfce7}.s3{background:#fce7f3}.s4{background:#ede9fe}.s5{background:#e0f2fe}.s6{background:#ffedd5}
+.btn{font-family:'Baloo 2';font-weight:800;font-size:17px;border:var(--borda);border-radius:14px;padding:8px 14px;background:#fff;color:var(--tinta);box-shadow:3px 3px 0 var(--tinta);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--tinta)}
+.btn.am{background:var(--sol)}.btn.ro{background:var(--rosa);color:#fff}.btn.ve{background:var(--verde)}.btn.rx{background:var(--roxo);color:#fff}.btn.la{background:var(--laranja)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.feed{display:grid;gap:14px}
+.post{border:var(--borda);border-radius:18px;background:#fff;box-shadow:3px 3px 0 var(--tinta);overflow:hidden}
+.post .cab{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;font-weight:800;font-size:13.5px;align-items:center}
+.post .cab .q{opacity:.7;font-weight:600}
+.post img{display:block;width:100%;max-height:560px;object-fit:cover;border-top:var(--borda);border-bottom:var(--borda);background:#e5e7eb}
+.post .tx{padding:10px 12px;font-size:16px;font-weight:600;white-space:pre-wrap}
+.post.gasto{display:flex;align-items:center;gap:12px;padding:10px 12px}
+.post.gasto .ic{font-size:30px}
+.post.gasto b{font-family:'Baloo 2';font-size:22px}
+.x{border:0;background:none;font-size:18px;cursor:pointer;color:#b91c1c}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%) translateY(-150%);background:var(--sol);border:var(--borda);border-radius:16px;box-shadow:var(--sombra);padding:10px 16px;font-weight:800;z-index:9999;transition:transform .35s;max-width:92vw;text-align:center;cursor:pointer}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.painel{background:linear-gradient(135deg,#fde68a,#fbcfe8);}
+input,textarea,select{font:inherit;font-weight:600;border:var(--borda);border-radius:12px;padding:8px 10px;background:#fff;color:var(--tinta);width:100%}
+label{font-weight:800;font-size:13px;display:block;margin:8px 0 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal{position:fixed;inset:0;background:#1e1b4b99;display:none;align-items:flex-end;justify-content:center;z-index:9000;padding:16px}
+.modal.on{display:flex}
+.modal .card{width:100%;max-width:480px;margin:0}
+.parada{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:2px dashed #c7d2fe}
+.parada:last-child{border-bottom:0}
+.parada .n{font-size:28px}
+.parada .lk{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.parada .lk a{font-size:14px;padding:4px 10px}
+.recado{background:#fff;border:2px solid var(--tinta);border-radius:14px;padding:8px 10px;margin:6px 0;font-weight:600}
+.recado b{font-family:'Baloo 2'}
+.mut{opacity:.7;font-size:13px;font-weight:600}
+.leaflet-container{font-family:Nunito}
+.pin{font-size:30px;line-height:1;filter:drop-shadow(2px 2px 0 #0005)}
+.fotopin{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px var(--tinta);background-size:cover;background-position:center}
+@media (max-width:560px){#mapa{height:340px}.grid2{grid-template-columns:1fr}.stat b{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="wrap">
+  <div class="topo">
+    <div class="nuvem" style="width:120px;height:36px;right:8%;top:10px"></div><div class="nuvem" style="width:70px;height:26px;right:24%;top:40px"></div>
+    <div class="selo" id="status"><span class="dot"></span><span>carregando…</span></div>
+    <h1 id="titulo" style="margin-top:10px">🚗 Na estrada!</h1>
+    <div class="sub" id="subt"></div>
+  </div>
+
+  <div id="painel"></div>
+
+  <div class="estrada"><span class="fl" style="left:8px">🏁</span><span class="fl" style="right:8px">🏡</span><span class="carro" id="carro" style="left:6%">🚗</span></div>
+  <div class="pontas"><span id="pOrig">São Luís</span><span id="pPerc"></span><span id="pDest">BH</span></div>
+
+  <div id="mapa"></div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="btns" style="margin-top:14px">
+    <button class="btn am" id="bAviso">🔔 Me avise das fotos novas</button>
+    <button class="btn rx" id="bCard">📸 Card da viagem pro Instagram</button>
+    <a class="btn ve" id="bZap" target="_blank" rel="noopener">💬 Mandar o link no WhatsApp</a>
+  </div>
+
+  <div class="card"><h2>🗺️ Diário de bordo</h2><div class="feed" id="feed"><p class="mut">Ainda sem posts. Assim que a viagem começar, as fotos aparecem aqui!</p></div></div>
+
+  <div class="card"><h2>💌 Recados pro motorista</h2>
+    <div class="grid2"><div><label for="rNome">Seu nome</label><input id="rNome" maxlength="40" placeholder="Ex.: Vó Maria"></div><div><label for="rTxt">Recado</label><input id="rTxt" maxlength="280" placeholder="Boa viagem! Vai com Deus 🙏"></div></div>
+    <div style="margin-top:10px"><button class="btn ro" id="rEnv">Enviar recado ❤️</button></div>
+    <div id="recados" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card"><h2>🛏️ Onde dormir no caminho</h2><p class="mut" style="margin:0 0 6px">Paradas boas pra dividir a viagem em 3 dias. Os links abrem a busca de hotel da cidade.</p><div id="paradas"></div></div>
+
+  <p class="mut" style="text-align:center">Feito com carinho pela Hélice · a localização só aparece enquanto o motorista estiver compartilhando</p>
+</div>
+
+<div class="modal" id="modal"><div class="card" id="mcard"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const SB='https://ryhyvzwqtktaaonznizn.supabase.co',KEY='sb_publishable_Ji31DC1ihqZTR7gmLeYTLw_GHgBjWN0';
+const rpc=(f,b)=>fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const km=v=>Math.round(v).toLocaleString('pt-BR');
+const fotoUrl=p=>SB+'/storage/v1/object/public/viagem/'+p.split('/').map(encodeURIComponent).join('/');
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function toast(t,ms=4000,fn){const el=$('#toast');el.innerHTML=t;el.classList.add('on');el.onclick=()=>{el.classList.remove('on');fn&&fn()};clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),ms)}
+const qs=new URLSearchParams(location.search),hs=new URLSearchParams(location.hash.slice(1));
+let SLUG=qs.get('v'),TOKEN=hs.get('t'),UPKEY=null,D=null,ROTA=null,ROTA_KM=0,PAR=[],ultimoPost=0,primeira=true;
+
+const PARADAS=[['São Luís (MA)',-2.5297,-44.3028,'partida'],['Presidente Dutra (MA)',-5.2898,-44.4901,'café e combustível'],['Bom Jesus (PI)',-9.0742,-44.3586,'boa parada pra dormir no 1º dia'],['Barreiras (BA)',-12.1528,-44.9900,'cidade grande, muito hotel – 2º dia'],['Montes Claros (MG)',-16.7350,-43.8617,'última noite, já em Minas'],['Belo Horizonte (MG)',-19.9167,-43.9345,'chegada!']];
+const hav=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(c-a),dg=t(d-b),h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+
+// ---------- mapa ----------
+const map=L.map('mapa',{zoomControl:true,attributionControl:true}).setView([-11,-44.3],5);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:18,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+const icone=(e,s=30)=>L.divIcon({className:'',html:`<div class="pin" style="font-size:${s}px">${e}</div>`,iconSize:[s,s],iconAnchor:[s/2,s/2]});
+let lRota=null,lFeito=null,mCarro=null,gFotos=L.layerGroup().addTo(map);
+PARADAS.forEach((p,i)=>L.marker([p[1],p[2]],{icon:icone(i==0?'🏁':i==PARADAS.length-1?'🏡':'📍',i==0||i==PARADAS.length-1?32:24)}).addTo(map).bindPopup(`<b>${esc(p[0])}</b><br>${esc(p[3])}`));
+function desenhaRota(coords){ROTA=coords;ROTA_KM=0;for(let i=1;i<coords.length;i++)ROTA_KM+=hav(coords[i-1][0],coords[i-1][1],coords[i][0],coords[i][1]);
+  if(lRota)map.removeLayer(lRota);lRota=L.polyline(coords,{color:'#1e1b4b',weight:9,opacity:.25}).addTo(map);L.polyline(coords,{color:'#fff',weight:3,dashArray:'8 10'}).addTo(map);
+  if(!D||!D.pontos.length)map.fitBounds(lRota.getBounds(),{padding:[20,20]});render()}
+function carregaRota(){const c=lsGet('vg_rota_v1');if(c){try{const j=JSON.parse(c);PAR=j.par||[];desenhaRota(j.c);return}catch(e){}}
+  const w=PARADAS.map(p=>p[2]+','+p[1]).join(';');
+  fetch('https://router.project-osrm.org/route/v1/driving/'+w+'?overview=simplified&geometries=geojson').then(r=>r.json()).then(j=>{const r=j.routes[0];const c=r.geometry.coordinates.map(x=>[x[1],x[0]]);PAR=r.legs.map(l=>l.distance/1000);lsSet('vg_rota_v1',JSON.stringify({c,par:PAR}));desenhaRota(c)})
+  .catch(()=>{PAR=[];desenhaRota(PARADAS.map(p=>[p[1],p[2]]))})}
+
+// ---------- cálculo ----------
+function percorrido(P){let s=0;for(let i=1;i<P.length;i++){const d=hav(P[i-1][0],P[i-1][1],P[i][0],P[i][1]);const dt=(P[i][2]-P[i-1][2])/3600;if(d>0.05&&(dt<=0||d/dt<160))s+=d}return s}
+function progresso(lat,lng){if(!ROTA)return null;let best=0,bd=1e9;for(let i=0;i<ROTA.length;i++){const d=hav(lat,lng,ROTA[i][0],ROTA[i][1]);if(d<bd){bd=d;best=i}}let feito=0;for(let i=1;i<=best;i++)feito+=hav(ROTA[i-1][0],ROTA[i-1][1],ROTA[i][0],ROTA[i][1]);return {feito,falta:Math.max(0,ROTA_KM-feito),fr:ROTA_KM?feito/ROTA_KM:0,idx:best,off:bd}}
+const ago=ts=>{const s=(Date.now()-ts*1000)/1000;if(s<90)return 'agora mesmo';if(s<3600)return 'há '+Math.round(s/60)+' min';if(s<86400)return 'há '+Math.round(s/3600)+' h';return 'há '+Math.round(s/86400)+' dias'};
+const catIc={combustivel:'⛽',hospedagem:'🛏️',comida:'🍔',pedagio:'🛣️',outros:'🧾'},catNm={combustivel:'Combustível',hospedagem:'Hospedagem',comida:'Comida',pedagio:'Pedágio',outros:'Outros'};
+
+// ---------- render ----------
+function render(){if(!D)return;const v=D.v,P=D.pontos,last=P[P.length-1];
+  $('#titulo').textContent='🚗 '+(v.motorista||'')+' na estrada!';$('#subt').textContent=(v.origem||'')+' → '+(v.destino||'');
+  document.title=(v.motorista||'Viagem')+' · '+(v.titulo||'na estrada');
+  const on=last&&Date.now()/1000-last[2]<900&&!v.fim;const st=$('#status');st.classList.toggle('on',!!on);
+  st.lastElementChild.textContent=v.fim?'Viagem encerrada 🎉':last?(on?'Ao vivo · atualizado '+ago(last[2]):'Última posição '+ago(last[2])):'Aguardando a largada';
+  const pr=last?progresso(last[0],last[1]):null;const rod=percorrido(P);
+  const pct=pr?Math.min(1,pr.fr):0;$('#carro').style.left=(6+pct*86)+'%';$('#pPerc').textContent=pr?Math.round(pct*100)+'% do caminho':'';
+  if(last){const ll=[last[0],last[1]];if(!mCarro)mCarro=L.marker(ll,{icon:icone('🚗',38),zIndexOffset:1000}).addTo(map);else mCarro.setLatLng(ll);
+    if(lFeito)map.removeLayer(lFeito);lFeito=L.polyline(P.map(p=>[p[0],p[1]]),{color:'#fb923c',weight:6}).addTo(map);if(primeira){map.setView(ll,8);primeira=false}}
+  const G=D.posts.filter(p=>p.tipo==='gasto'),tot=G.reduce((a,p)=>a+(+p.valor||0),0),comb=G.filter(p=>p.cat==='combustivel'),tc=comb.reduce((a,p)=>a+(+p.valor||0),0),lt=comb.reduce((a,p)=>a+(+p.litros||0),0);
+  const t0=P.length?P[0][2]:null,horas=t0?((v.fim?Date.parse(v.fim)/1000:last[2])-t0)/3600:0,fotos=D.posts.filter(p=>p.tipo==='foto').length;
+  $('#stats').innerHTML=`<div class="stat s1"><small>🛣️ Rodados</small><b>${km(rod)} km</b><span>${pr?'faltam ~'+km(pr.falta)+' km':'rota de ~'+km(ROTA_KM||2400)+' km'}</span></div>
+   <div class="stat s2"><small>⏱️ Na estrada</small><b>${horas?Math.floor(horas)+'h'+String(Math.round(horas%1*60)).padStart(2,'0'):'—'}</b><span>${t0?'saiu '+new Date(t0*1000).toLocaleString('pt-BR',{weekday:'short',hour:'2-digit',minute:'2-digit'}):'ainda não saiu'}</span></div>
+   <div class="stat s3"><small>💸 Gasto total</small><b>${brl(tot)}</b><span>${rod>50&&tot?brl(tot/rod)+' por km':G.length+' lançamentos'}</span></div>
+   <div class="stat s6"><small>⛽ Combustível</small><b>${brl(tc)}</b><span>${lt?km(lt)+' L'+(rod>50?' · '+(rod/lt).toFixed(1).replace('.',',')+' km/L':''):'sem litros lançados'}</span></div>
+   <div class="stat s4"><small>📸 Fotos</small><b>${fotos}</b><span>${D.recados.length} recados recebidos</span></div>`;
+  // feed
+  const ps=[...D.posts].reverse();
+  $('#feed').innerHTML=ps.length?ps.map(p=>{const q=`${p.cidade?'📍 '+esc(p.cidade)+' · ':''}${new Date(p.ts).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'})}`,del=TOKEN?`<button class="x" data-del="${p.id}" title="Apagar">✕</button>`:'';
+    if(p.tipo==='gasto')return `<div class="post gasto"><span class="ic">${catIc[p.cat]||'🧾'}</span><div style="flex:1"><b>${brl(p.valor)}</b> · ${esc(catNm[p.cat]||'Gasto')}${p.litros?' · '+(+p.litros).toLocaleString('pt-BR')+' L':''}${p.texto?'<div class="mut">'+esc(p.texto)+'</div>':''}<div class="mut">${q}</div></div>${del}</div>`;
+    return `<div class="post"><div class="cab"><span>${p.tipo==='foto'?'📸':'💬'} <span class="q">${q}</span></span>${del}</div>${p.foto?`<img loading="lazy" src="${fotoUrl(p.foto)}" alt="Foto da viagem">`:''}${p.texto?`<div class="tx">${esc(p.texto)}</div>`:''}</div>`}).join(''):'<p class="mut">Ainda sem posts. Assim que a viagem começar, as fotos aparecem aqui!</p>';
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Apagar este post?'))rpc('vg_apagar',{p_token:TOKEN,p_id:+b.dataset.del}).then(atualiza)});
+  gFotos.clearLayers();D.posts.filter(p=>p.foto&&p.lat).forEach(p=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="fotopin" style="background-image:url('${fotoUrl(p.foto)}')"></div>`,iconSize:[44,44],iconAnchor:[22,22]})}).addTo(gFotos).bindPopup(`<img src="${fotoUrl(p.foto)}" style="width:200px;border-radius:10px"><br>${esc(p.texto||'')}`));
+  $('#recados').innerHTML=[...D.recados].reverse().slice(0,30).map(r=>`<div class="recado"><b>${esc(r.nome||'Alguém')}:</b> ${esc(r.texto)} <span class="mut">· ${ago(Date.parse(r.ts)/1000)}</span></div>`).join('');
+  // paradas
+  let acc=0;$('#paradas').innerHTML=PARADAS.slice(1,-1).map((p,i)=>{acc+=PAR[i]||0;const kmT=PAR.length?acc:null;const cid=encodeURIComponent(p[0].replace(/\s*\(.*\)/,'')+', '+(p[0].match(/\((\w+)\)/)||[])[1]);
+    return `<div class="parada"><span class="n">${['☕','🌙','🌙','🌙'][i]}</span><div><b class="baloo" style="font-size:19px">${esc(p[0])}</b>${kmT?` <span class="mut">· ~${km(kmT)} km de São Luís</span>`:''}<div class="mut">${esc(p[3])}</div><div class="lk"><a class="btn" target="_blank" rel="noopener" href="https://www.booking.com/searchresults.pt-br.html?ss=${cid}">🛏️ Booking</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/hot%C3%A9is+em+${cid}">🗺️ Hotéis no mapa</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/postos+em+${cid}">⛽ Postos</a></div></div></div>`}).join('');
+}
+
+// ---------- dados ----------
+function atualiza(){if(!SLUG)return Promise.resolve();return rpc('vg_dados',{p_slug:SLUG}).then(r=>{if(!r.ok){$('#status').lastElementChild.textContent='Viagem não encontrada';return}
+  const antes=D?D.posts.length:null;D=r;const novos=antes!=null?r.posts.slice(antes).filter(p=>p.tipo!=='gasto'):[];
+  render();
+  if(novos.length&&!TOKEN){const p=novos[novos.length-1],t=(r.v.motorista||'Viajante')+(p.tipo==='foto'?' postou uma foto nova':' mandou uma novidade')+(p.cidade?' em '+p.cidade:'')+'!';
+    toast('📸 '+esc(t)+' <u>ver</u>',8000,()=>$('#feed').scrollIntoView({behavior:'smooth'}));document.title='(1) '+document.title;
+    try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification('🚗 '+t,{body:p.texto||'Toque para ver',icon:p.foto?fotoUrl(p.foto):undefined})}catch(e){}}
+}).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){document.title=document.title.replace(/^\(1\) /,'');atualiza()}});
+
+// ---------- botões públicos ----------
+$('#bAviso').onclick=()=>{if(!('Notification' in window)){toast('Seu celular não suporta aviso aqui. Deixe a página aberta que o aviso aparece no topo 😉');return}
+  Notification.requestPermission().then(p=>toast(p==='granted'?'Prontinho! Enquanto esta página estiver aberta, você recebe aviso de foto nova 🔔':'Sem permissão de aviso, mas as novidades aparecem no topo da página 😉',6000))};
+$('#rEnv').onclick=()=>{const n=$('#rNome').value.trim(),t=$('#rTxt').value.trim();if(!t){toast('Escreve o recado 🙂');return}lsSet('vg_nome',n);
+  rpc('vg_recado',{p_slug:SLUG,p_nome:n,p_texto:t}).then(r=>{if(r.ok){$('#rTxt').value='';toast('Recado enviado ❤️');atualiza()}else toast(esc(r.erro||'Não deu certo'))})};
+$('#rNome').value=lsGet('vg_nome')||'';
+function linkPublico(){return location.origin+location.pathname+'?v='+SLUG}
+function zap(){$('#bZap').href='https://wa.me/?text='+encodeURIComponent('🚗 Acompanhe minha viagem São Luís → BH ao vivo, com fotos e mapa: '+linkPublico())}
+
+// ---------- modo motorista ----------
+let watchId=null,lastSend=0,pos=null,wake=null;
+function painel(){$('#painel').innerHTML=`<div class="card painel"><h2>🧑‍✈️ Painel do motorista</h2><p class="mut" style="margin:0 0 10px">Só você vê este painel. Deixe esta página aberta (tela ligada) para a família ver você no mapa.</p>
+  <div class="btns"><button class="btn ve" id="bGps">📍 Começar a compartilhar</button><button class="btn am" id="bFoto">📸 Foto</button><button class="btn la" id="bComb">⛽ Abasteci</button><button class="btn" id="bGasto">💸 Outro gasto</button><button class="btn rx" id="bNota">💬 Recado</button><button class="btn" id="bLink">🔗 Copiar link da família</button></div>
+  <input type="file" id="fFoto" accept="image/*" capture="environment" hidden>
+  <p class="mut" id="gpsInfo" style="margin:10px 0 0">Localização desligada.</p></div>`;
+  $('#bGps').onclick=toggleGps;$('#bFoto').onclick=()=>$('#fFoto').click();$('#fFoto').onchange=e=>{const f=e.target.files[0];if(f)abrirFoto(f);e.target.value=''};
+  $('#bComb').onclick=()=>abrirGasto('combustivel');$('#bGasto').onclick=()=>abrirGasto('');$('#bNota').onclick=abrirNota;
+  $('#bLink').onclick=()=>{const l=linkPublico();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('Link copiado! Manda no grupo da família 💛')).catch(()=>prompt('Copie o link:',l))}}
+function toggleGps(){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;try{wake&&wake.release()}catch(e){}$('#bGps').textContent='📍 Começar a compartilhar';$('#gpsInfo').textContent='Localização pausada.';return}
+  if(!navigator.geolocation){toast('Este navegador não tem GPS');return}
+  watchId=navigator.geolocation.watchPosition(p=>{pos=p.coords;const agora=Date.now();$('#gpsInfo').textContent='📡 GPS ok · precisão ~'+Math.round(pos.accuracy)+' m · enviado '+(lastSend?ago(lastSend/1000):'—');
+    if(agora-lastSend>60000&&pos.accuracy<500){lastSend=agora;rpc('vg_ping',{p_token:TOKEN,p_lat:pos.latitude,p_lng:pos.longitude,p_vel:pos.speed}).then(()=>atualiza())}},
+    e=>{$('#gpsInfo').textContent='Não consegui o GPS: '+e.message+'. Libere a localização para este site.'},{enableHighAccuracy:true,maximumAge:15000,timeout:30000});
+  $('#bGps').textContent='⏸️ Pausar localização';try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w)}catch(e){}}
+function modal(html){$('#mcard').innerHTML=html;$('#modal').classList.add('on')}
+$('#modal').onclick=e=>{if(e.target.id==='modal')$('#modal').classList.remove('on')};
+const fechar=()=>$('#modal').classList.remove('on');
+function cidadeAtual(){if(!pos)return Promise.resolve(null);return fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=pt-BR&lat=${pos.latitude}&lon=${pos.longitude}`).then(r=>r.json()).then(j=>{const a=j.address||{};const c=a.city||a.town||a.village||a.municipality||a.county;const uf=(a['ISO3166-2-lvl4']||'').split('-')[1];return c?c+(uf?' ('+uf+')':''):null}).catch(()=>null)}
+function comprime(f){return new Promise((ok,er)=>{const img=new Image();img.onload=()=>{const m=1600,s=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):er(),'image/jpeg',.82)};img.onerror=er;img.src=URL.createObjectURL(f)})}
+function abrirFoto(f){const u=URL.createObjectURL(f);modal(`<h2>📸 Nova foto</h2><img src="${u}" style="width:100%;max-height:300px;object-fit:cover;border:var(--borda);border-radius:14px"><label for="mTx">Legenda</label><textarea id="mTx" rows="2" maxlength="500" placeholder="Ex.: Parada pro café em Presidente Dutra ☕"></textarea><div class="btns" style="margin-top:12px"><button class="btn ve" id="mOk">Postar 🚀</button><button class="btn" id="mNo">Cancelar</button></div>`);
+  $('#mNo').onclick=fechar;$('#mOk').onclick=async()=>{const b=$('#mOk');b.disabled=true;b.textContent='Enviando…';try{const [blob,cid]=await Promise.all([comprime(f),cidadeAtual()]);const path=UPKEY+'/'+Date.now()+'.jpg';
+    const up=await fetch(SB+'/storage/v1/object/viagem/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'image/jpeg'},body:blob});if(!up.ok)throw 0;
+    await rpc('vg_postar',{p_token:TOKEN,p_tipo:'foto',p_texto:$('#mTx').value.trim()||null,p_valor:null,p_cat:null,p_litros:null,p_foto:path,p_lat:pos?pos.latitude:null,p_lng:pos?pos.longitude:null,p_cidade:cid});fechar();toast('Foto postada! A família já vai ver 🎉');atualiza()}catch(e){b.disabled=false;b.textContent='Tentar de novo';toast('Não consegui enviar. Sinal fraco? Tenta de novo 📶')}}}
+function abrirGasto(cat){modal(`<h2>${cat==='combustivel'?'⛽ Abasteci':'💸 Novo gasto'}</h2><div class="grid2"><div><label for="gV">Valor (R$)</label><input id="gV" inputmode="decimal" placeholder="250,00"></div>${cat==='combustivel'?'<div><label for="gL">Litros</label><input id="gL" inputmode="decimal" placeholder="40"></div>':`<div><label for="gC">Tipo</label><select id="gC">${Object.entries(catNm).filter(([k])=>k!=='combustivel').map(([k,n])=>`<option value="${k}">${catIc[k]} ${n}</option>`).join('')}</select></div>`}</div><label for="gT">Observação (opcional)</label><input id="gT" maxlength="200" placeholder="${cat==='combustivel'?'Posto em Barreiras':'Almoço em Bom Jesus'}"><div class="btns" style="margin-top:12px"><button class="btn ve" id="mOk">Salvar</button><button class="btn" id="mNo">Cancelar</button></div>`);
+  $('#mNo').onclick=fechar;$('#mOk').onclick=async()=>{const n=s=>+String(s||'').replace(/\./g,'').replace(',','.');const v=n($('#gV').value);if(!(v>0)){toast('Coloca o valor 🙂');return}const b=$('#mOk');b.disabled=true;
+    const cid=await cidadeAtual();rpc('vg_postar',{p_token:TOKEN,p_tipo:'gasto',p_texto:$('#gT').value.trim()||null,p_valor:v,p_cat:cat||$('#gC').value,p_litros:cat==='combustivel'&&$('#gL').value?n($('#gL').value):null,p_foto:null,p_lat:pos?pos.latitude:null,p_lng:pos?pos.longitude:null,p_cidade:cid}).then(()=>{fechar();toast('Gasto anotado ✅');atualiza()}).catch(()=>{b.disabled=false;toast('Não salvou, tenta de novo')})}}
+function abrirNota(){modal(`<h2>💬 Recado pra família</h2><textarea id="mTx" rows="3" maxlength="500" placeholder="Tudo tranquilo, parando pra almoçar!"></textarea><div class="btns" style="margin-top:12px"><button class="btn ve" id="mOk">Postar</button><button class="btn" id="mNo">Cancelar</button></div>`);
+  $('#mNo').onclick=fechar;$('#mOk').onclick=async()=>{const t=$('#mTx').value.trim();if(!t)return;const cid=await cidadeAtual();rpc('vg_postar',{p_token:TOKEN,p_tipo:'nota',p_texto:t,p_valor:null,p_cat:null,p_litros:null,p_foto:null,p_lat:pos?pos.latitude:null,p_lng:pos?pos.longitude:null,p_cidade:cid}).then(()=>{fechar();toast('Postado 🎉');atualiza()})}}
+
+// ---------- card pro Instagram ----------
+function carregaImg(u){return new Promise(ok=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u})}
+async function gerarCard(){if(!D){toast('Carregando…');return}toast('Montando o card… 🎨',3000);
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  await document.fonts.load('800 60px "Baloo 2"').catch(()=>{});
+  const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7dd3fc');g.addColorStop(.55,'#e0f2fe');g.addColorStop(1,'#fde68a');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const rr=(X,Y,w,h,r,f,s)=>{x.beginPath();x.roundRect(X,Y,w,h,r);if(s){x.fillStyle='#1e1b4b';x.save();x.translate(8,8);x.fill();x.restore()}x.fillStyle=f;x.fill();x.lineWidth=6;x.strokeStyle='#1e1b4b';x.stroke()};
+  x.fillStyle='#1e1b4b';x.font='800 78px "Baloo 2"';x.fillText('São Luís → BH',60,120);x.font='800 36px Nunito';x.fillText('🚗 '+(D.v.motorista||'')+' na estrada'+(D.pontos.length?' · '+new Date(D.pontos[0][2]*1000).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):''),62,172);
+  // mini mapa
+  rr(60,210,960,470,36,'#fffdf7',true);
+  const pts=ROTA||PARADAS.map(p=>[p[1],p[2]]),la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]),mx=[Math.min(...la),Math.max(...la),Math.min(...lo),Math.max(...lo)];
+  const pj=(a,b)=>{const sx=(940-120)/((mx[3]-mx[2])||1),sy=(650-260)/((mx[1]-mx[0])||1),s=Math.min(sx,sy),cx=(mx[2]+mx[3])/2,cy=(mx[0]+mx[1])/2;return [540+(b-cx)*s,455-(a-cy)*s]};
+  const linha=(arr,cor,w,dash)=>{x.beginPath();arr.forEach((p,i)=>{const q=pj(p[0],p[1]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.strokeStyle=cor;x.lineWidth=w;x.setLineDash(dash||[]);x.lineCap='round';x.lineJoin='round';x.stroke();x.setLineDash([])};
+  linha(pts,'#c7d2fe',18);linha(pts,'#fff',4,[14,16]);if(D.pontos.length>1)linha(D.pontos,'#fb923c',14);
+  x.font='44px serif';PARADAS.forEach((p,i)=>{const q=pj(p[1],p[2]);x.fillText(i==0?'🏁':i==PARADAS.length-1?'🏡':'📍',q[0]-22,q[1]+14)});
+  x.font='800 26px Nunito';x.fillStyle='#1e1b4b';[[0,'São Luís'],[PARADAS.length-1,'BH']].forEach(([i,n])=>{const q=pj(PARADAS[i][1],PARADAS[i][2]);x.fillText(n,q[0]+30,q[1]+10)});
+  if(D.pontos.length){const l=D.pontos[D.pontos.length-1],q=pj(l[0],l[1]);x.font='60px serif';x.fillText('🚗',q[0]-30,q[1]+20)}
+  // números
+  const G=D.posts.filter(p=>p.tipo==='gasto'),tot=G.reduce((a,p)=>a+(+p.valor||0),0),tc=G.filter(p=>p.cat==='combustivel').reduce((a,p)=>a+(+p.valor||0),0),rod=percorrido(D.pontos);
+  const P=D.pontos,horas=P.length>1?(P[P.length-1][2]-P[0][2])/3600:0,dias=P.length>1?Math.max(1,Math.ceil(horas/24)):0;
+  const B=[['🛣️','km rodados',km(rod)],['⏱️','na estrada',horas?Math.floor(horas)+'h':'—'],['⛽','combustível',brl(tc)],['💸','gasto total',brl(tot)]],cores=['#fef3c7','#dcfce7','#ffedd5','#fce7f3'];
+  B.forEach((b,i)=>{const X=60+i*240;rr(X,712,216,170,28,cores[i],true);x.fillStyle='#1e1b4b';x.font='44px serif';x.fillText(b[0],X+20,770);x.font='800 '+(b[2].length>9?34:44)+'px "Baloo 2"';x.fillText(b[2],X+20,830);x.font='700 22px Nunito';x.fillText(b[1],X+20,862)});
+  // fotos
+  const F=D.posts.filter(p=>p.foto).slice(-3);const imgs=await Promise.all(F.map(p=>carregaImg(fotoUrl(p.foto))));
+  const fw=300,fh=330;imgs.forEach((im,i)=>{const X=60+i*330,Y=918;x.save();x.translate(X+fw/2,Y+fh/2);x.rotate([-.04,.03,-.02][i]);rr(-fw/2-12,-fh/2-12,fw+24,fh+60,10,'#fff',true);if(im){const s=Math.max(fw/im.width,fh/im.height),w=im.width*s,h=im.height*s;x.save();x.beginPath();x.rect(-fw/2,-fh/2,fw,fh);x.clip();x.drawImage(im,-w/2,-h/2,w,h);x.restore()}x.restore()});
+  if(!imgs.length){x.font='800 40px "Baloo 2"';x.fillStyle='#1e1b4b';x.fillText('📸 as fotos da viagem entram aqui!',120,1100)}
+  x.font='800 26px Nunito';x.fillStyle='#1e1b4b';x.fillText((dias?dias+' dia'+(dias>1?'s':'')+' · ':'')+D.posts.filter(p=>p.foto).length+' fotos · '+D.recados.length+' recados da família ❤️',60,1318);
+  c.toBlob(b=>{const u=URL.createObjectURL(b);modal(`<h2>📸 Seu card</h2><img src="${u}" style="width:100%;border:var(--borda);border-radius:14px"><div class="btns" style="margin-top:12px"><a class="btn ve" href="${u}" download="viagem-sao-luis-bh.png">⬇️ Baixar</a>${navigator.canShare?'<button class="btn rx" id="mSh">📲 Compartilhar</button>':''}<button class="btn" id="mNo">Fechar</button></div><p class="mut">Formato 4:5, pronto pro feed do Instagram.</p>`);
+    $('#mNo').onclick=fechar;const sh=$('#mSh');if(sh)sh.onclick=()=>{const f=new File([b],'viagem.png',{type:'image/png'});navigator.canShare({files:[f]})?navigator.share({files:[f],title:'Minha viagem'}):toast('Use o botão Baixar')}},'image/png')}
+$('#bCard').onclick=gerarCard;
+
+// ---------- início ----------
+(async function(){
+  if(TOKEN){try{const e=await rpc('vg_eu',{p_token:TOKEN});if(e.ok){SLUG=e.slug;UPKEY=e.upkey;painel()}else TOKEN=null}catch(e){TOKEN=null}}
+  if(!SLUG){$('#status').lastElementChild.textContent='Link incompleto';return}
+  zap();carregaRota();await atualiza();setInterval(()=>{if(!document.hidden||TOKEN)atualiza()},30000);
+})();
+</script>
+</body>
+</html>
