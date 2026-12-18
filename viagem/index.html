@@ -25,7 +25,7 @@ h1,h2,h3,.baloo{font-family:'Baloo 2',Nunito,sans-serif;margin:0;line-height:1.1
 @keyframes pulsa{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
 .card{background:var(--papel);border:var(--borda);border-radius:22px;box-shadow:var(--sombra);padding:16px;margin:16px 0}
 .card h2{font-size:24px;font-weight:800;margin-bottom:10px}
-#mapa{height:420px;border:var(--borda);border-radius:22px;box-shadow:var(--sombra);margin:14px 0;z-index:0}
+#mapa{height:420px;filter:saturate(1.35) contrast(1.05);border:var(--borda);border-radius:22px;box-shadow:var(--sombra);margin:14px 0;z-index:0}
 .estrada{position:relative;height:56px;background:#4b5563;border:var(--borda);border-radius:16px;margin:8px 0 4px;overflow:hidden}
 .estrada:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:4px dashed #fde68a;transform:translateY(-50%)}
 .estrada .carro{position:absolute;top:50%;transform:translate(-50%,-55%);font-size:34px;transition:left 1s;filter:drop-shadow(2px 2px 0 #0004)}
@@ -133,12 +133,12 @@ const hav=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(c-a),dg=t(d-b),h=Math
 
 // ---------- mapa ----------
 const map=L.map('mapa',{zoomControl:true,attributionControl:true}).setView([-11,-44.3],5);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:18,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
 const icone=(e,s=30)=>L.divIcon({className:'',html:`<div class="pin" style="font-size:${s}px">${e}</div>`,iconSize:[s,s],iconAnchor:[s/2,s/2]});
 let lRota=null,lFeito=null,mCarro=null,gFotos=L.layerGroup().addTo(map);
 PARADAS.forEach((p,i)=>L.marker([p[1],p[2]],{icon:icone(i==0?'🏁':i==PARADAS.length-1?'🏡':'📍',i==0||i==PARADAS.length-1?32:24)}).addTo(map).bindPopup(`<b>${esc(p[0])}</b><br>${esc(p[3])}`));
 function desenhaRota(coords){ROTA=coords;ROTA_KM=0;for(let i=1;i<coords.length;i++)ROTA_KM+=hav(coords[i-1][0],coords[i-1][1],coords[i][0],coords[i][1]);
-  if(lRota)map.removeLayer(lRota);lRota=L.polyline(coords,{color:'#1e1b4b',weight:9,opacity:.25}).addTo(map);L.polyline(coords,{color:'#fff',weight:3,dashArray:'8 10'}).addTo(map);
+  if(lRota)map.removeLayer(lRota);lRota=L.polyline(coords,{color:'#1e1b4b',weight:11,opacity:.9}).addTo(map);L.polyline(coords,{color:'#8b5cf6',weight:7}).addTo(map);L.polyline(coords,{color:'#fff',weight:2,dashArray:'8 10'}).addTo(map);
   if(!D||!D.pontos.length)map.fitBounds(lRota.getBounds(),{padding:[20,20]});render()}
 function carregaRota(){const c=lsGet('vg_rota_v1');if(c){try{const j=JSON.parse(c);PAR=j.par||[];desenhaRota(j.c);return}catch(e){}}
   const w=PARADAS.map(p=>p[2]+','+p[1]).join(';');
