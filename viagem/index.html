@@ -128,7 +128,7 @@ function toast(t,ms=4000,fn){const el=$('#toast');el.innerHTML=t;el.classList.ad
 const qs=new URLSearchParams(location.search),hs=new URLSearchParams(location.hash.slice(1));
 let SLUG=qs.get('v'),TOKEN=hs.get('t'),UPKEY=null,D=null,ROTA=null,ROTA_KM=0,PAR=[],ultimoPost=0,primeira=true;
 
-const PARADAS=[['São Luís (MA)',-2.5297,-44.3028,'partida'],['Presidente Dutra (MA)',-5.2898,-44.4901,'café e combustível'],['Bom Jesus (PI)',-9.0742,-44.3586,'boa parada pra dormir no 1º dia'],['Barreiras (BA)',-12.1528,-44.9900,'cidade grande, muito hotel – 2º dia'],['Montes Claros (MG)',-16.7350,-43.8617,'última noite, já em Minas'],['Belo Horizonte (MG)',-19.9167,-43.9345,'chegada!']];
+const PARADAS=[['São Luís (MA)',-2.5297,-44.3028,'partida – dia 21'],['Presidente Dutra (MA)',-5.2898,-44.4901,'café e combustível (BR-135)'],['Barra do Corda (MA)',-5.5058,-45.2436,'BR-226 – abasteça, postos espaçados'],['Estreito (MA)',-6.5606,-47.4428,'divisa com o Tocantins'],['Araguaína (TO)',-7.1911,-48.2072,'dorme a 1ª noite (21/12)'],['Gurupi (TO)',-11.7292,-49.0686,'BR-153 – almoço do dia 22'],['Uruaçu (GO)',-14.5247,-49.1408,'já em Goiás'],['Brasília (DF)',-15.7939,-47.8828,'dorme a 2ª noite (22/12)'],['Paracatu (MG)',-17.2252,-46.8711,'BR-040 – entrada em Minas'],['Sete Lagoas (MG)',-19.4658,-44.2467,'reta final'],['Belo Horizonte (MG)',-19.9167,-43.9345,'chegada! (23/12)']];
 const hav=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(c-a),dg=t(d-b),h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 
 // ---------- mapa ----------
@@ -140,9 +140,9 @@ PARADAS.forEach((p,i)=>L.marker([p[1],p[2]],{icon:icone(i==0?'🏁':i==PARADAS.l
 function desenhaRota(coords){ROTA=coords;ROTA_KM=0;for(let i=1;i<coords.length;i++)ROTA_KM+=hav(coords[i-1][0],coords[i-1][1],coords[i][0],coords[i][1]);
   if(lRota)map.removeLayer(lRota);lRota=L.polyline(coords,{color:'#1e1b4b',weight:11,opacity:.9}).addTo(map);L.polyline(coords,{color:'#8b5cf6',weight:7}).addTo(map);L.polyline(coords,{color:'#fff',weight:2,dashArray:'8 10'}).addTo(map);
   if(!D||!D.pontos.length)map.fitBounds(lRota.getBounds(),{padding:[20,20]});render()}
-function carregaRota(){const c=lsGet('vg_rota_v1');if(c){try{const j=JSON.parse(c);PAR=j.par||[];desenhaRota(j.c);return}catch(e){}}
+function carregaRota(){const c=lsGet('vg_rota_v2');if(c){try{const j=JSON.parse(c);PAR=j.par||[];desenhaRota(j.c);return}catch(e){}}
   const w=PARADAS.map(p=>p[2]+','+p[1]).join(';');
-  fetch('https://router.project-osrm.org/route/v1/driving/'+w+'?overview=simplified&geometries=geojson').then(r=>r.json()).then(j=>{const r=j.routes[0];const c=r.geometry.coordinates.map(x=>[x[1],x[0]]);PAR=r.legs.map(l=>l.distance/1000);lsSet('vg_rota_v1',JSON.stringify({c,par:PAR}));desenhaRota(c)})
+  fetch('https://router.project-osrm.org/route/v1/driving/'+w+'?overview=simplified&geometries=geojson').then(r=>r.json()).then(j=>{const r=j.routes[0];const c=r.geometry.coordinates.map(x=>[x[1],x[0]]);PAR=r.legs.map(l=>l.distance/1000);lsSet('vg_rota_v2',JSON.stringify({c,par:PAR}));desenhaRota(c)})
   .catch(()=>{PAR=[];desenhaRota(PARADAS.map(p=>[p[1],p[2]]))})}
 
 // ---------- cálculo ----------
