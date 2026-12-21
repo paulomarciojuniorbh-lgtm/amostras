@@ -107,7 +107,6 @@ label{font-weight:800;font-size:13px;display:block;margin:8px 0 4px}
     <div id="recados" style="margin-top:8px"></div>
   </div>
 
-  <div class="card"><h2>🛏️ Onde dormir no caminho</h2><p class="mut" style="margin:0 0 6px">Paradas boas pra dividir a viagem em 3 dias. Os links abrem a busca de hotel da cidade.</p><div id="paradas"></div></div>
 
   <p class="mut" style="text-align:center">Feito com carinho pela Hélice · a localização só aparece enquanto o motorista estiver compartilhando</p>
 </div>
@@ -177,7 +176,7 @@ function render(){if(!D)return;const v=D.v,P=D.pontos,last=P[P.length-1];
   gFotos.clearLayers();D.posts.filter(p=>p.foto&&p.lat).forEach(p=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div class="fotopin" style="background-image:url('${fotoUrl(p.foto)}')"></div>`,iconSize:[44,44],iconAnchor:[22,22]})}).addTo(gFotos).bindPopup(`<img src="${fotoUrl(p.foto)}" style="width:200px;border-radius:10px"><br>${esc(p.texto||'')}`));
   $('#recados').innerHTML=[...D.recados].reverse().slice(0,30).map(r=>`<div class="recado"><b>${esc(r.nome||'Alguém')}:</b> ${esc(r.texto)} <span class="mut">· ${ago(Date.parse(r.ts)/1000)}</span></div>`).join('');
   // paradas
-  let acc=0;$('#paradas').innerHTML=PARADAS.slice(1,-1).map((p,i)=>{acc+=PAR[i]||0;const kmT=PAR.length?acc:null;const cid=encodeURIComponent(p[0].replace(/\s*\(.*\)/,'')+', '+(p[0].match(/\((\w+)\)/)||[])[1]);
+  let acc=0;if($('#paradas'))$('#paradas').innerHTML=PARADAS.slice(1,-1).map((p,i)=>{acc+=PAR[i]||0;const kmT=PAR.length?acc:null;const cid=encodeURIComponent(p[0].replace(/\s*\(.*\)/,'')+', '+(p[0].match(/\((\w+)\)/)||[])[1]);
     return `<div class="parada"><span class="n">${['☕','🌙','🌙','🌙'][i]}</span><div><b class="baloo" style="font-size:19px">${esc(p[0])}</b>${kmT?` <span class="mut">· ~${km(kmT)} km de São Luís</span>`:''}<div class="mut">${esc(p[3])}</div><div class="lk"><a class="btn" target="_blank" rel="noopener" href="https://www.booking.com/searchresults.pt-br.html?ss=${cid}">🛏️ Booking</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/hot%C3%A9is+em+${cid}">🗺️ Hotéis no mapa</a><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/postos+em+${cid}">⛽ Postos</a></div></div></div>`}).join('');
 }
 
