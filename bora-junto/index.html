@@ -6,6 +6,7 @@
 <title>Bora Junto · companhia para o seu rolê</title>
 <meta name="description" content="Marketplace reverso de companhia para atividades: publique o rolê (futebol, teatro, show, trilha) e receba propostas de pessoas verificadas. Encontros de amizade, em locais públicos.">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root{--bg:#0d0d10;--card:#16161c;--ln:#272732;--ac:#f97316;--ach:#fb8b3c;--gold:#f59e0b;--tx:#f4f4f5;--mu:#a1a1aa;--ok:#22c55e;--bad:#ef4444}
 *{box-sizing:border-box;min-width:0}
@@ -106,6 +107,8 @@ main{max-width:1240px;margin:0 auto;padding:16px}
 .vbar .btn{margin-left:auto}
 @media(max-width:1270px){.vbar{margin:10px 16px 0}}
 .planos{display:grid;gap:10px}.plano{border:1px solid var(--ln);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}.plano.top{border-color:var(--gold)}.plano .pr{font-size:20px;font-weight:900;margin-left:auto;white-space:nowrap}
+.qr{background:#fff;border-radius:14px;padding:12px;width:fit-content;margin:10px auto}.qr img,.qr canvas{display:block}
+.cc{width:100%;background:#0f0f14;border:1px solid var(--ln);border-radius:10px;padding:10px;font-size:12px;font-family:ui-monospace,monospace;color:#d4d4d8;resize:none;height:74px}
 .prev{display:flex;gap:10px;margin-top:6px}.prev img{width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--ln)}
 footer{max-width:1240px;margin:20px auto;padding:16px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln);display:flex;gap:14px;flex-wrap:wrap}
 footer button{background:none;border:none;color:var(--mu);text-decoration:underline;padding:0}
@@ -152,6 +155,7 @@ footer button{background:none;border:none;color:var(--mu);text-decoration:underl
 <section id="vMinhas" class="hide">
   <h2 class="sec">Pedidos que eu publiquei</h2><div class="lst" id="lMeus"></div>
   <h2 class="sec" style="margin-top:22px">Propostas que eu enviei</h2><div class="lst" id="lEnv"></div>
+  <h2 class="sec" style="margin-top:22px">Meus pagamentos</h2><div class="lst" id="lPag"></div>
 </section>
 </main>
 
@@ -226,7 +230,16 @@ const DEMO=[
 const sb=(SUPABASE_URL&&SUPABASE_ANON_KEY&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 const DEMO_MODE=!sb;
 const st={cat:'todas',anuncios:[],user:null,perfil:null,minhas:{meus:[],env:[]},chatSub:null};
-const demo={cred:20,meus:[],env:[],msgs:{}};
+const demo={cred:LS.get('bj_demo_cred',20),meus:[],env:[],msgs:{}};
+// ---------- Pix (BR Code estático com valor) ----------
+function pixTLV(id,v){v=String(v);return id+String(v.length).padStart(2,'0')+v}
+function pixLimpa(t,n){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase().trim().slice(0,n)}
+function pixCRC(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function pixCodigo(chave,nome,cidade,valor,txid){const ma=pixTLV('00','br.gov.bcb.pix')+pixTLV('01',String(chave).trim());
+ let p=pixTLV('00','01')+pixTLV('26',ma)+pixTLV('52','0000')+pixTLV('53','986')+(valor?pixTLV('54',Number(valor).toFixed(2)):'')+pixTLV('58','BR')+pixTLV('59',pixLimpa(nome,25)||'RECEBEDOR')+pixTLV('60',pixLimpa(cidade,15)||'BRASIL')+pixTLV('62',pixTLV('05',(String(txid||'').replace(/[^A-Za-z0-9]/g,'').slice(0,25))||'***'));
+ p+='6304';return p+pixCRC(p)}
+function pixQR(el,txt){el.innerHTML='';if(window.QRCode){try{new QRCode(el,{text:txt,width:210,height:210,correctLevel:QRCode.CorrectLevel.M});return}catch(e){}}el.innerHTML='<div style="color:#a1a1aa;font-size:13px;padding:10px">Use o Pix copia e cola abaixo.</div>'}
+
 
 // ---------- modal ----------
 function abrir(html,onReady){$('#md').innerHTML=html;$('#ov').classList.remove('hide');document.body.style.overflow='hidden';if(onReady)onReady($('#md'));const f=$('#md').querySelector('input,select,textarea,button');if(f)f.focus()}
@@ -255,7 +268,8 @@ function seguranca(){abrir(`<h2>Dicas de segurança</h2><ul class="regras"><li>M
 $('#bTermos').onclick=()=>termos(false);$('#bSeg').onclick=seguranca;
 
 // ---------- auth ----------
-async function carregaUser(){if(DEMO_MODE){st.user=LS.get('bj_demo_user',null);st.perfil=st.user?{apelido:st.user.apelido,creditos:demo.cred,verificado:st.user.verificado||'pendente',banido:false}:null}
+async function carregaUser(){if(DEMO_MODE){const pg=LS.get('bj_demo_pag',[]);let mud=0;pg.forEach(x=>{if(x.usuario==='eu'&&x.status==='confirmado'&&!x.aplicado){demo.cred+=x.creditos;x.aplicado=1;mud=1}});if(mud){LS.set('bj_demo_pag',pg);LS.set('bj_demo_cred',demo.cred)}
+ st.user=LS.get('bj_demo_user',null);st.perfil=st.user?{apelido:st.user.apelido,creditos:demo.cred,verificado:st.user.verificado||'pendente',banido:false}:null}
  else{const {data}=await sb.auth.getUser();st.user=data.user||null;if(st.user){const {data:p}=await sb.from('profiles').select('apelido,creditos,cidade,nota,verificado,banido').eq('id',st.user.id).single();st.perfil=p;if(p&&p.verificado==='recusado'){const {data:v}=await sb.from('verificacoes').select('motivo').eq('usuario',st.user.id).maybeSingle();st.perfil.motivo=v?.motivo}}else st.perfil=null}
  vbar()
  $('#cred').textContent=st.perfil?`${st.perfil.creditos} créditos`:'— créditos';$('#bLogin').textContent=st.user?(st.perfil?.apelido||'Conta')+' · Sair':'Entrar'}
@@ -306,7 +320,29 @@ function verificar(){abrir(`<h2>Verificação de idade</h2><p>Todo mundo no Bora
    fechar();await carregaUser();toast('Documentos enviados! A análise leva até 24 horas.')}})}
 function planos(){abrir(`<h2>Créditos e VIP</h2><p>Você tem <b>${st.perfil?st.perfil.creditos:0} créditos</b>. Aceitar um pedido custa 1, contraproposta custa 2 e destacar por 24 horas custa 10.</p>
  <div class="planos">${PLANOS.map(p=>`<div class="plano ${p.destaque?'top':''}"><div><b>${esc(p.nome)}</b>${p.tipo==='assinatura'?' <span class="b vip">VIP</span>':''}<div class="m" style="color:var(--mu);font-size:13px">${esc(p.beneficios||'')}</div></div><div class="pr">R$ ${Number(p.preco).toFixed(2).replace('.',',')}${p.tipo==='assinatura'?'<small style="font-size:12px;color:var(--mu)">/mês</small>':''}</div><button class="btn sm" data-comprar="${esc(p.nome)}">${p.tipo==='assinatura'?'Assinar':'Comprar'}</button></div>`).join('')}</div>
- <div class="mbt"><button class="btn gh" id="plF">Fechar</button></div>`,m=>{m.querySelector('#plF').onclick=fechar;m.querySelectorAll('[data-comprar]').forEach(b=>b.onclick=()=>toast('Pagamento em breve: aqui entra o checkout (Mercado Pago, Stripe ou Pix).'))})}
+ <div class="mbt"><button class="btn gh" id="plF">Fechar</button></div>`,m=>{m.querySelector('#plF').onclick=fechar;m.querySelectorAll('[data-comprar]').forEach(b=>b.onclick=()=>{const pl=PLANOS.find(x=>x.nome===b.dataset.comprar);fechar();(precisaLogin(()=>pagar(pl)))()})})}
+async function pagar(pl){let cfg,pg;
+ if(DEMO_MODE){cfg=LS.get('bj_demo_pix',{pix_chave:'pix@borajunto.com.br',pix_nome:'BORA JUNTO',pix_cidade:'SAO LUIS'});const l=LS.get('bj_demo_pag',[]);pg={id:'pg'+Date.now(),usuario:'eu',apelido:st.perfil.apelido,plano_nome:pl.nome,tipo:pl.tipo,valor:pl.preco,creditos:pl.creditos,txid:'BJ'+Math.random().toString(36).slice(2,12).toUpperCase(),status:'aguardando',created_at:new Date().toISOString()};l.unshift(pg);LS.set('bj_demo_pag',l)}
+ else{const c=await sb.from('config').select('pix_chave,pix_nome,pix_cidade').eq('id',1).single();cfg=c.data;if(!pl.id)return toast('Plano indisponível');const r=await sb.rpc('criar_pagamento',{p_plano:pl.id});if(r.error)return toast(r.error.message);pg=r.data}
+ if(!cfg||!cfg.pix_chave)return toast('Pagamento por Pix ainda não configurado.');
+ const cod=pixCodigo(cfg.pix_chave,cfg.pix_nome,cfg.pix_cidade,pg.valor,pg.txid);
+ abrir(`<h2>Pagar com Pix</h2><p><b>${esc(pg.plano_nome)}</b> · ${pg.creditos} créditos${pg.tipo==='assinatura'?' + 30 dias de VIP':''}</p>
+ <div style="font-size:28px;font-weight:900;text-align:center">R$ ${Number(pg.valor).toFixed(2).replace('.',',')}</div>
+ <div class="qr" id="qr"></div>
+ <div class="fld"><label for="cc">Pix copia e cola</label><textarea class="cc" id="cc" readonly>${esc(cod)}</textarea></div>
+ <div class="mbt" style="justify-content:center;margin-top:4px"><button class="btn gh sm" id="cpy">Copiar código</button></div>
+ <p style="font-size:13px">Recebedor: <b>${esc(pixLimpa(cfg.pix_nome,25))}</b>. Pague o valor exato. Depois envie o comprovante para agilizar a liberação.</p>
+ <div class="fld"><label for="cmp">Comprovante (opcional)</label><input id="cmp" type="file" accept="image/*,application/pdf"></div>
+ <div class="err" id="pgE"></div>
+ <div class="mbt"><button class="btn gh" id="pgD">Pagar depois</button><button class="btn" id="pgOk">Já paguei</button></div>`,m=>{
+  pixQR(m.querySelector('#qr'),cod);
+  m.querySelector('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(cod);toast('Código copiado! Cole no app do seu banco.')}catch(e){const t=m.querySelector('#cc');t.select();toast('Selecione e copie o código.')}};
+  m.querySelector('#pgD').onclick=()=>{fechar();toast('Seu pedido de pagamento fica salvo em Minhas propostas.')};
+  m.querySelector('#pgOk').onclick=async()=>{const f=m.querySelector('#cmp').files[0],er=m.querySelector('#pgE');
+   if(f&&f.size>8e6)return er.textContent='O comprovante pode ter no máximo 8 MB.';
+   if(f&&!DEMO_MODE){const path=`${st.user.id}/${pg.id}.${(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,4)}`;const u=await sb.storage.from('comprovantes').upload(path,f,{upsert:true});if(u.error)return er.textContent='Não foi possível enviar o comprovante.';const r=await sb.rpc('anexar_comprovante',{p_pagamento:pg.id,p_path:path});if(r.error)return er.textContent=r.error.message}
+   if(f&&DEMO_MODE){const l=LS.get('bj_demo_pag',[]);const x=l.find(y=>y.id===pg.id);if(x){x.comprovante=1;LS.set('bj_demo_pag',l)}}
+   fechar();toast('Recebido! Assim que o pagamento for confirmado, os créditos entram na sua conta.')}})}
 $('#cred').onclick=planos;
 
 // ---------- dados ----------
@@ -371,11 +407,11 @@ function proposta(id,tipo){const a=st.anuncios.find(x=>x.id===id);if(!a)return;c
   m.querySelector('#cCan').onclick=fechar;
   m.querySelector('#cEnv').onclick=async()=>{const er=m.querySelector('#cEr');const msg=m.querySelector('#cMsg').value.trim();const val=tipo==='contra'?Math.max(0,parseInt(m.querySelector('#cVal').value||'0',10)):a.valor_min;
    const bad=checa(msg);if(bad)return er.textContent=bad;
-   if(DEMO_MODE){if(demo.env.some(p=>p.anuncio===id))return er.textContent='Você já enviou uma proposta para este pedido.';if(demo.cred<custo)return er.textContent='Créditos insuficientes.';demo.cred-=custo;const p={id:'p'+Date.now(),anuncio:id,titulo:a.titulo,tipo,valor:val,mensagem:msg,status:'pendente',outro:a.apelido};demo.env.unshift(p);setTimeout(()=>{p.status='aprovada';toast(`${a.apelido} aprovou sua proposta! O chat foi liberado.`);if(!$('#vMinhas').classList.contains('hide'))minhas()},4000)}
+   if(DEMO_MODE){if(demo.env.some(p=>p.anuncio===id))return er.textContent='Você já enviou uma proposta para este pedido.';if(demo.cred<custo)return er.textContent='Créditos insuficientes.';demo.cred-=custo;LS.set('bj_demo_cred',demo.cred);const p={id:'p'+Date.now(),anuncio:id,titulo:a.titulo,tipo,valor:val,mensagem:msg,status:'pendente',outro:a.apelido};demo.env.unshift(p);setTimeout(()=>{p.status='aprovada';toast(`${a.apelido} aprovou sua proposta! O chat foi liberado.`);if(!$('#vMinhas').classList.contains('hide'))minhas()},4000)}
    else{const {error}=await sb.rpc('enviar_proposta',{p_anuncio:id,p_tipo:tipo,p_valor:val,p_mensagem:msg||null});if(error)return er.textContent=error.message}
    fechar();await carregaUser();toast('Proposta enviada! Acompanhe em Minhas propostas.')}})}
 async function destacar(id){if(!confirmaInline('Destacar este pedido por 24 horas custa 10 créditos.',async()=>{
-  if(DEMO_MODE){if(demo.cred<10)return toast('Créditos insuficientes');demo.cred-=10;const a=demo.meus.find(x=>x.id===id);if(a)a.destaque_ate=new Date(Date.now()+864e5).toISOString()}
+  if(DEMO_MODE){if(demo.cred<10)return toast('Créditos insuficientes');demo.cred-=10;LS.set('bj_demo_cred',demo.cred);const a=demo.meus.find(x=>x.id===id);if(a)a.destaque_ate=new Date(Date.now()+864e5).toISOString()}
   else{const {error}=await sb.rpc('destacar_anuncio',{p_anuncio:id});if(error)return toast(error.message)}
   await carregaUser();await carregaAnuncios();render();toast('Pedido em destaque por 24 horas!')}))return}
 function confirmaInline(txt,fn){abrir(`<h2>Confirmar</h2><p>${esc(txt)}</p><div class="mbt"><button class="btn gh" id="nN">Cancelar</button><button class="btn" id="nS">Confirmar</button></div>`,m=>{m.querySelector('#nN').onclick=fechar;m.querySelector('#nS').onclick=()=>{fechar();fn()}});return true}
@@ -391,7 +427,7 @@ function denunciar(id){abrir(`<h2>Denunciar pedido</h2><p>A moderação analisa 
    fechar();toast('Denúncia enviada. Obrigado!')}})}
 
 // ---------- minhas propostas e chats ----------
-async function minhas(){if(!st.user){$('#lMeus').innerHTML='<div class="vazio">Entre na sua conta para ver seus pedidos e propostas.</div>';$('#lEnv').innerHTML='';return}
+async function minhas(){if(!st.user){$('#lMeus').innerHTML='<div class="vazio">Entre na sua conta para ver seus pedidos e propostas.</div>';$('#lEnv').innerHTML='';$('#lPag').innerHTML='';return}
  let meus=[],env=[];
  if(DEMO_MODE){meus=demo.meus.map(a=>({a,props:[]}));env=demo.env}
  else{const uid=st.user.id;const {data:ma}=await sb.from('anuncios').select('id,titulo,cidade,status').eq('autor',uid).order('created_at',{ascending:false});
@@ -401,6 +437,9 @@ async function minhas(){if(!st.user){$('#lMeus').innerHTML='<div class="vazio">E
   ${props.map(p=>`<div class="row" style="margin-top:8px"><div class="grow"><b>${esc(p.prop?.apelido||'Usuário')}</b> <span class="st">${estrelas(p.prop?.nota)}</span><div class="m">${p.tipo==='aceite'?'Aceitou o valor publicado':'Contraproposta: '+(p.valor?'R$ '+esc(p.valor):'só a companhia')}${p.mensagem?' · “'+esc(p.mensagem)+'”':''}</div></div><span class="tag ${esc(p.status)}">${esc(p.status)}</span>
    ${p.status==='pendente'?`<button class="btn sm" data-apr="${esc(p.id)}">Aprovar</button><button class="btn gh sm" data-rec="${esc(p.id)}">Recusar</button>`:p.status==='aprovada'?`<button class="btn sm" data-chat="${esc(p.id)}" data-nome="${esc(p.prop?.apelido)}">Abrir chat</button>`:''}</div>`).join('')||'<div class="m" style="margin-top:6px">Ainda sem propostas. Destacar o pedido ajuda a aparecer primeiro.</div>'}</div>`).join(''):'<div class="vazio">Você ainda não publicou pedidos.</div>';
  $('#lEnv').innerHTML=env.length?env.map(p=>`<div class="row"><div class="grow"><div class="tit">${esc(p.titulo)}</div><div class="m">Para ${esc(p.outro||'autor')} · ${p.tipo==='aceite'?'aceite':'contraproposta '+(p.valor?'R$ '+esc(p.valor):'só companhia')}</div></div><span class="tag ${esc(p.status)}">${esc(p.status)}</span>${p.status==='aprovada'?`<button class="btn sm" data-chat="${esc(p.id)}" data-nome="${esc(p.outro)}">Abrir chat</button>`:''}</div>`).join(''):'<div class="vazio">Você ainda não enviou propostas.</div>';
+ let pags=[];if(DEMO_MODE)pags=LS.get('bj_demo_pag',[]).filter(x=>x.usuario==='eu');else{const {data}=await sb.from('pagamentos').select('*').eq('usuario',st.user.id).order('created_at',{ascending:false}).limit(30);pags=data||[]}
+ const PS={aguardando:['pendente','Aguardando confirmação'],confirmado:['aprovada','Confirmado'],recusado:['recusada','Recusado'],cancelado:['recusada','Cancelado']};
+ $('#lPag').innerHTML=pags.length?pags.map(x=>`<div class="row"><div class="grow"><div class="tit">${esc(x.plano_nome)} · R$ ${Number(x.valor).toFixed(2).replace('.',',')}</div><div class="m">${new Date(x.created_at).toLocaleString('pt-BR')} · ${x.creditos} créditos${x.motivo?' · '+esc(x.motivo):''}</div></div><span class="tag ${PS[x.status][0]}">${PS[x.status][1]}</span></div>`).join(''):'<div class="vazio">Nenhum pagamento ainda. Toque no seu saldo de créditos para comprar.</div>';
  const v=$('#vMinhas');
  v.querySelectorAll('[data-apr]').forEach(b=>b.onclick=()=>responder(b.dataset.apr,true));
  v.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>responder(b.dataset.rec,false));

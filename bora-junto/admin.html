@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Bora Junto · Administração</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
 :root{--bg:#0d0d10;--card:#16161c;--ln:#272732;--ac:#f97316;--ach:#fb8b3c;--gold:#f59e0b;--tx:#f4f4f5;--mu:#a1a1aa;--ok:#22c55e;--bad:#ef4444}
 *{box-sizing:border-box;min-width:0}
@@ -61,6 +62,10 @@ tr:last-child td{border-bottom:none}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#24242e;border:1px solid var(--ln);border-radius:12px;padding:10px 16px;z-index:60;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
 .login{max-width:380px;margin:60px auto}
+.pixcfg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;margin-bottom:16px}
+.pixcfg .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.qr{background:#fff;border-radius:12px;padding:8px}
+@media(max-width:600px){.pixcfg{grid-template-columns:1fr}}
 @media(max-width:600px){.grid2{grid-template-columns:1fr}}
 :focus-visible{outline:2px solid var(--ach);outline-offset:2px}
 </style>
@@ -120,6 +125,8 @@ const D={
   {id:3,anuncio:'Me chama que eu explico (removido)',autorId:'u7',autor:'SpamMan',motivo:'conteudo_sexual',detalhe:'',resolvida:true,criado:'2026-12-11'}],
  cats:LS.get('bj_demo_cats',[['esporte','Futebol e esportes'],['teatro','Teatro e cinema'],['shows','Shows e festas'],['gastronomia','Gastronomia'],['passeios','Passeios e trilhas'],['museus','Museus e exposições'],['jogos','Jogos e games'],['treino','Academia e corrida'],['idiomas','Idiomas e estudos'],['networking','Eventos e networking']].map(([slug,nome],i)=>({slug,nome,icone:slug,ordem:(i+1)*10,ativo:true}))),
  planos:LS.get('bj_demo_planos',[{id:'p1',tipo:'assinatura',nome:'VIP Mensal',preco:29.9,creditos:60,beneficios:'Selo VIP no perfil · 60 créditos por mês · 2 destaques grátis',destaque:true,ativo:true,ordem:10},{id:'p2',tipo:'pacote',nome:'Pacote 30 créditos',preco:14.9,creditos:30,beneficios:'Para enviar propostas e destacar pedidos',destaque:false,ativo:true,ordem:20},{id:'p3',tipo:'pacote',nome:'Pacote 100 créditos',preco:39.9,creditos:100,beneficios:'Melhor custo por crédito',destaque:false,ativo:true,ordem:30}])};
+D.pag=LS.get('bj_demo_pag',null);if(!D.pag){D.pag=[{id:'pgA',usuario:'u2',apelido:'Lu.SLZ',plano_nome:'VIP Mensal',tipo:'assinatura',valor:29.9,creditos:60,txid:'BJ7K2M9Q1X4P',status:'aguardando',comprovante:1,created_at:'2026-12-28T09:12:00'},{id:'pgB',usuario:'u1',apelido:'TorcedorBH',plano_nome:'Pacote 30 créditos',tipo:'pacote',valor:14.9,creditos:30,txid:'BJ3H8W2E5R7T',status:'confirmado',created_at:'2026-12-26T18:40:00'}];LS.set('bj_demo_pag',D.pag)}
+D.pix=LS.get('bj_demo_pix',{pix_chave:'pix@borajunto.com.br',pix_nome:'BORA JUNTO',pix_cidade:'SAO LUIS'});
 const salvaDemo=()=>{LS.set('bj_demo_cats',D.cats);LS.set('bj_demo_planos',D.planos)};
 
 // ---------- camada de dados ----------
@@ -141,6 +148,11 @@ const api={
  async denuncias(){if(DEMO)return D.denuncias;const {data,error}=await sb.from('denuncias').select('id,motivo,detalhe,resolvida,created_at,anuncio,anuncios(titulo,autor,profiles:autor(apelido))').order('created_at',{ascending:false}).limit(300);if(error)throw error;
   return data.map(d=>({id:d.id,anuncioId:d.anuncio,anuncio:d.anuncios?.titulo||'(anúncio apagado)',autorId:d.anuncios?.autor,autor:d.anuncios?.profiles?.apelido||'—',motivo:d.motivo,detalhe:d.detalhe,resolvida:d.resolvida,criado:d.created_at}))},
  async resolver(id){if(DEMO){D.denuncias.find(x=>x.id===id).resolvida=true;return}const {error}=await sb.from('denuncias').update({resolvida:true}).eq('id',id);if(error)throw error},
+ async pix(){if(DEMO)return D.pix;const {data}=await sb.from('config').select('*').eq('id',1).single();return data||{}},
+ async salvaPix(c){if(DEMO){D.pix=c;LS.set('bj_demo_pix',c);return}const {error}=await sb.from('config').update({...c,updated_at:new Date().toISOString()}).eq('id',1);if(error)throw error},
+ async pagamentos(){if(DEMO){D.pag=LS.get('bj_demo_pag',D.pag);return D.pag}const {data,error}=await sb.from('pagamentos').select('*, profiles:usuario(apelido)').order('created_at',{ascending:false}).limit(300);if(error)throw error;return data.map(x=>({...x,apelido:x.profiles?.apelido}))},
+ async comprovante(x){if(DEMO)return x.comprovante?fakeImg('Comprovante Pix R$ '+Number(x.valor).toFixed(2),'#2f6f5f'):null;if(!x.comprovante_path)return null;const r=await sb.storage.from('comprovantes').createSignedUrl(x.comprovante_path,600);return r.data?.signedUrl},
+ async analisaPag(id,ok,mot){if(DEMO){const l=LS.get('bj_demo_pag',D.pag);const x=l.find(y=>y.id===id);if(x.status!=='aguardando')throw new Error('Já analisado');x.status=ok?'confirmado':'recusado';x.motivo=mot||null;const u=D.users.find(u=>u.id===x.usuario);if(ok&&u)u.creditos+=x.creditos;LS.set('bj_demo_pag',l);D.pag=l;return}const {error}=await sb.rpc('admin_pagamento',{p_pagamento:id,p_confirmar:ok,p_motivo:mot||null});if(error)throw error},
  async fecharAnuncio(id){if(DEMO)return;const {error}=await sb.from('anuncios').update({status:'fechado'}).eq('id',id);if(error)throw error}};
 
 // ---------- modal ----------
@@ -151,12 +163,12 @@ function foto(src,t){abrir(`<h2>${esc(t)}</h2><img class="big" src="${esc(src)}"
 
 // ---------- painel ----------
 let aba='verif',USERS=[];
-const TABS=[['verif','Verificações'],['users','Usuários'],['serv','Serviços'],['plan','Assinaturas e créditos'],['den','Denúncias']];
-async function kpis(){USERS=await api.usuarios('');const den=await api.denuncias();const pend=USERS.filter(u=>u.verificado==='em_analise').length,dab=den.filter(d=>!d.resolvida).length;
- $('#kpis').innerHTML=[[USERS.length,'Usuários cadastrados'],[USERS.filter(u=>u.verificado==='aprovado').length,'Verificados'],[pend,'Aguardando verificação',pend],[USERS.filter(u=>u.banido).length,'Banidos'],[dab,'Denúncias abertas',dab]].map(([n,l,a])=>`<div class="kpi ${a?'alert':''}"><b>${n}</b><span>${l}</span></div>`).join('');
- $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-t="${k}" class="${aba===k?'on':''}">${n}${k==='verif'&&pend?`<i>${pend}</i>`:''}${k==='den'&&dab?`<i>${dab}</i>`:''}</button>`).join('');
+const TABS=[['verif','Verificações'],['pag','Pagamentos Pix'],['users','Usuários'],['serv','Serviços'],['plan','Assinaturas e créditos'],['den','Denúncias']];
+async function kpis(){USERS=await api.usuarios('');const den=await api.denuncias();const pend=USERS.filter(u=>u.verificado==='em_analise').length,dab=den.filter(d=>!d.resolvida).length;const PG=await api.pagamentos();const pag=PG.filter(x=>x.status==='aguardando').length;const ini=new Date();ini.setDate(1);ini.setHours(0,0,0,0);const mes=PG.filter(x=>x.status==='confirmado'&&new Date(x.analisado_em||x.created_at)>=ini).reduce((a,x)=>a+Number(x.valor),0);
+ $('#kpis').innerHTML=[[USERS.length,'Usuários cadastrados'],[USERS.filter(u=>u.verificado==='aprovado').length,'Verificados'],[pend,'Aguardando verificação',pend],[pag,'Pix para confirmar',pag],[brl(mes),'Recebido no mês'],[dab,'Denúncias abertas',dab]].map(([n,l,a])=>`<div class="kpi ${a?'alert':''}"><b>${n}</b><span>${l}</span></div>`).join('');
+ $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-t="${k}" class="${aba===k?'on':''}">${n}${k==='verif'&&pend?`<i>${pend}</i>`:''}${k==='den'&&dab?`<i>${dab}</i>`:''}${k==='pag'&&pag?`<i>${pag}</i>`:''}</button>`).join('');
  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{aba=b.dataset.t;kpis();render()})}
-async function render(){const p=$('#painel');p.innerHTML='<div class="vazio">Carregando…</div>';try{await({verif:tVerif,users:tUsers,serv:tServ,plan:tPlan,den:tDen})[aba](p)}catch(e){p.innerHTML=`<div class="vazio">Erro: ${esc(e.message)}</div>`}}
+async function render(){const p=$('#painel');p.innerHTML='<div class="vazio">Carregando…</div>';try{await({verif:tVerif,pag:tPag,users:tUsers,serv:tServ,plan:tPlan,den:tDen})[aba](p)}catch(e){p.innerHTML=`<div class="vazio">Erro: ${esc(e.message)}</div>`}}
 const refresh=async()=>{await kpis();await render()};
 
 // Verificações
@@ -174,6 +186,32 @@ async function tVerif(p){const l=USERS.filter(u=>u.verificado==='em_analise');
 function recusar(u){abrir(`<h2>Recusar verificação de ${esc(u.apelido)}</h2><p class="m">A pessoa vê o motivo e pode enviar de novo.</p>
  <select id="rMot" style="width:100%"><option>Foto do documento ilegível</option><option>Selfie não mostra o rosto junto do documento</option><option>Rosto da selfie diferente do documento</option><option>Data de nascimento não confere com o documento</option><option>Menor de 18 anos</option><option>Documento inválido ou de outra pessoa</option></select>
  <div class="mbt"><button class="btn gh" id="rC">Cancelar</button><button class="btn bad" id="rS">Recusar</button></div>`,m=>{m.querySelector('#rC').onclick=fechar;m.querySelector('#rS').onclick=async()=>{try{await api.verificar(u.id,false,m.querySelector('#rMot').value);fechar();toast('Verificação recusada');refresh()}catch(e){toast(e.message)}}})}
+
+// ---------- Pix (BR Code estático com valor) ----------
+function pixTLV(id,v){v=String(v);return id+String(v.length).padStart(2,'0')+v}
+function pixLimpa(t,n){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase().trim().slice(0,n)}
+function pixCRC(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')}
+function pixCodigo(chave,nome,cidade,valor,txid){const ma=pixTLV('00','br.gov.bcb.pix')+pixTLV('01',String(chave).trim());
+ let p=pixTLV('00','01')+pixTLV('26',ma)+pixTLV('52','0000')+pixTLV('53','986')+(valor?pixTLV('54',Number(valor).toFixed(2)):'')+pixTLV('58','BR')+pixTLV('59',pixLimpa(nome,25)||'RECEBEDOR')+pixTLV('60',pixLimpa(cidade,15)||'BRASIL')+pixTLV('62',pixTLV('05',(String(txid||'').replace(/[^A-Za-z0-9]/g,'').slice(0,25))||'***'));
+ p+='6304';return p+pixCRC(p)}
+function pixQR(el,txt){el.innerHTML='';if(window.QRCode){try{new QRCode(el,{text:txt,width:210,height:210,correctLevel:QRCode.CorrectLevel.M});return}catch(e){}}el.innerHTML='<div style="color:#a1a1aa;font-size:13px;padding:10px">Use o Pix copia e cola abaixo.</div>'}
+
+// Pagamentos Pix
+async function tPag(p){const cfg=await api.pix();const l=await api.pagamentos();
+ p.innerHTML=`<div class="pixcfg"><div><h3 style="margin:0 0 4px;font-size:16px">Chave Pix que recebe os pagamentos</h3><p class="m" style="margin:0 0 8px">O dinheiro cai direto na conta dessa chave. Use a chave do CNPJ de quem é dono da plataforma.</p>
+  <div class="f"><input id="xK" placeholder="Chave Pix (CNPJ, e-mail, celular ou aleatória)" value="${esc(cfg.pix_chave||'')}"><input id="xN" maxlength="25" placeholder="Nome do recebedor" value="${esc(cfg.pix_nome||'')}"><input id="xC" maxlength="15" placeholder="Cidade" value="${esc(cfg.pix_cidade||'')}"></div>
+  <div class="bar" style="margin:8px 0 0"><button class="btn" id="xS">Salvar chave</button><span class="m">Teste: o QR ao lado cobra R$ 1,00. Pague com o seu banco e confira se cai na conta certa.</span></div></div><div class="qr" id="xQ"></div></div>
+ <div class="bar"><select id="pF"><option value="aguardando">Aguardando confirmação</option><option value="">Todos</option><option value="confirmado">Confirmados</option><option value="recusado">Recusados</option></select><span class="m">Confira no extrato do seu banco se o valor caiu antes de confirmar. O código (txid) aparece na descrição do Pix.</span></div>
+ <div class="scroll"><table><thead><tr><th>Data</th><th>Usuário</th><th>Plano</th><th>Valor</th><th>Código</th><th>Comprovante</th><th>Status</th><th></th></tr></thead><tbody id="pT"></tbody></table></div>`;
+ const qr=()=>{const k=p.querySelector('#xK').value.trim();if(k)pixQR(p.querySelector('#xQ'),pixCodigo(k,p.querySelector('#xN').value,p.querySelector('#xC').value,1,'TESTE'));else p.querySelector('#xQ').innerHTML='<div style="color:#555;padding:20px;font-size:13px">Sem chave</div>'};qr();
+ p.querySelector('#xS').onclick=async()=>{const c={pix_chave:p.querySelector('#xK').value.trim()||null,pix_nome:pixLimpa(p.querySelector('#xN').value,25)||null,pix_cidade:pixLimpa(p.querySelector('#xC').value,15)||null};if(!c.pix_chave||!c.pix_nome||!c.pix_cidade)return toast('Preencha chave, nome e cidade');try{await api.salvaPix(c);toast('Chave Pix salva');qr()}catch(e){toast(e.message)}};
+ const ST2={aguardando:['t-em_analise','Aguardando'],confirmado:['t-aprovado','Confirmado'],recusado:['t-recusado','Recusado'],cancelado:['t-pendente','Cancelado']};
+ const draw=()=>{const f=p.querySelector('#pF').value,x=l.filter(y=>!f||y.status===f);
+  p.querySelector('#pT').innerHTML=x.length?x.map(y=>`<tr><td>${new Date(y.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</td><td>${esc(y.apelido||'—')}</td><td>${esc(y.plano_nome)}<div class="m">${y.creditos} créditos${y.tipo==='assinatura'?' + VIP 30 dias':''}</div></td><td><b>${brl(y.valor)}</b></td><td class="m">${esc(y.txid)}</td><td>${(y.comprovante||y.comprovante_path)?`<button class="btn gh sm" data-c="${esc(y.id)}">Ver</button>`:'<span class="m">—</span>'}</td><td><span class="tag ${ST2[y.status][0]}">${ST2[y.status][1]}</span></td><td style="white-space:nowrap">${y.status==='aguardando'?`<button class="btn ok sm" data-ok="${esc(y.id)}">Confirmar</button> <button class="btn bad sm" data-no="${esc(y.id)}">Recusar</button>`:''}</td></tr>`).join(''):'<tr><td colspan="8" class="vazio">Nenhum pagamento aqui.</td></tr>';
+  p.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const y=l.find(z=>z.id===b.dataset.c);const u=await api.comprovante(y);if(u)foto(u,'Comprovante · '+(y.apelido||''));else toast('Comprovante não encontrado')});
+  p.querySelectorAll('[data-ok]').forEach(b=>b.onclick=async()=>{const y=l.find(z=>z.id===b.dataset.ok);try{await api.analisaPag(y.id,true);toast(`Confirmado: ${y.creditos} créditos para ${y.apelido}`);refresh()}catch(e){toast(e.message)}});
+  p.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{const y=l.find(z=>z.id===b.dataset.no);abrir(`<h2>Recusar pagamento</h2><p class="m">${esc(y.apelido)} · ${brl(y.valor)} · ${esc(y.txid)}</p><select id="rq" style="width:100%"><option>Pagamento não localizado no extrato</option><option>Valor diferente do combinado</option><option>Comprovante inválido</option></select><div class="mbt"><button class="btn gh" id="rqC">Cancelar</button><button class="btn bad" id="rqS">Recusar</button></div>`,m=>{m.querySelector('#rqC').onclick=fechar;m.querySelector('#rqS').onclick=async()=>{try{await api.analisaPag(y.id,false,m.querySelector('#rq').value);fechar();toast('Pagamento recusado');refresh()}catch(e){toast(e.message)}}})})};
+ p.querySelector('#pF').onchange=draw;draw()}
 
 // Usuários
 async function tUsers(p){p.innerHTML=`<div class="bar"><input id="uQ" placeholder="Buscar por apelido, e-mail ou cidade" style="flex:1;min-width:220px"><select id="uF"><option value="">Todos</option><option value="aprovado">Verificados</option><option value="em_analise">Em análise</option><option value="pendente">Sem verificação</option><option value="recusado">Recusados</option><option value="banido">Banidos</option></select></div><div class="scroll"><table><thead><tr><th>Usuário</th><th>Cidade</th><th>Status</th><th>Créditos</th><th>Anúncios</th><th>Denúncias</th><th>Desde</th><th></th></tr></thead><tbody id="uT"></tbody></table></div>`;
