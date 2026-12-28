@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2a1a4a">
+<title>Caça às moedas</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1a4a;font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;touch-action:none;color:#3b2340}
+#video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:radial-gradient(circle at 50% 40%,#6a4a9a,#2a1a4a)}
+#cv{position:fixed;inset:0;width:100%;height:100%}
+.rb{width:62px;height:62px;border-radius:50%;border:4px solid #3b2340;background:#fff;display:grid;place-items:center;box-shadow:0 5px 0 rgba(0,0,0,.25);position:relative;padding:0;cursor:pointer}
+.rb svg{width:60%;height:60%}
+.rb.seg::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:6px solid #fff;border-right-color:transparent;animation:gira .65s linear}
+@keyframes gira{to{transform:rotate(360deg)}}
+#topo{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;gap:10px;z-index:5}
+.esp{flex:1}
+#placar{display:flex;align-items:center;gap:10px;background:#fff;border:4px solid #3b2340;border-radius:40px;padding:6px 18px 6px 8px;box-shadow:0 5px 0 rgba(0,0,0,.25);font-weight:900;font-size:26px}
+#placar svg{width:46px;height:46px}
+#placar.pula{animation:pula .5s}
+@keyframes pula{40%{transform:scale(1.25)}}
+#dica{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 84px);transform:translateX(-50%);width:max-content;background:rgba(255,255,255,.95);border:4px solid #3b2340;border-radius:24px;padding:10px 18px;font-weight:900;font-size:18px;text-align:center;max-width:92vw;z-index:5}
+.tela{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 30%,#ffe27a 0,#ffb020 30%,#7b3fd6 75%,#3a1a6a);color:#fff}
+.tela.on{display:flex}
+.tela h1{margin:0;font-size:clamp(34px,9vw,60px);-webkit-text-stroke:3px #3b2340;paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.25)}
+.tela p{margin:0;font-weight:800;font-size:18px;max-width:440px;line-height:1.35;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.btn{border:5px solid #3b2340;border-radius:30px;padding:16px 34px;font-size:24px;font-weight:900;color:#3b2340;box-shadow:0 6px 0 rgba(0,0,0,.25);cursor:pointer;font-family:inherit}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn.am{background:linear-gradient(#fff07a,#ffc21f)}.btn.ro{background:linear-gradient(#e6c8ff,#b07af0);font-size:18px;padding:12px 24px}.btn.vd{background:linear-gradient(#a8f0c0,#3bceac)}.btn.vm{background:linear-gradient(#ffb0b0,#ff6b6b);font-size:16px;padding:10px 18px}
+#moedaGrande{width:150px;height:150px;animation:roda 2.4s linear infinite}
+@keyframes roda{0%{transform:scaleX(1)}25%{transform:scaleX(.15)}50%{transform:scaleX(1)}75%{transform:scaleX(.15)}100%{transform:scaleX(1)}}
+#painelPai{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:10px;z-index:6}
+#painelPai.on{display:flex}
+#painelPai .linha{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#mira{position:fixed;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border:5px dashed #fff;border-radius:50%;display:none;z-index:4;box-shadow:0 0 0 3px rgba(0,0,0,.25)}
+#mira.on{display:block}
+#aviso{font-size:14px;opacity:.9}
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay></video>
+<canvas id="cv"></canvas>
+<div id="mira"></div>
+<div id="topo">
+  <div class="rb" id="casa" title="Voltar (segure)"><svg viewBox="0 0 24 24" fill="#ff5ca8"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg></div>
+  <div class="esp"></div>
+  <div id="placar"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="28" rx="19" ry="15" fill="#ff9ac0" stroke="#3b2340" stroke-width="3"/><circle cx="38" cy="26" r="5" fill="#ff7aa8" stroke="#3b2340" stroke-width="2.5"/><rect x="18" y="12" width="12" height="4" rx="2" fill="#3b2340"/><circle cx="16" cy="24" r="2.2" fill="#3b2340"/><path d="M14 40v4M32 40v4" stroke="#3b2340" stroke-width="4" stroke-linecap="round"/></svg><span id="conta">0/0</span></div>
+</div>
+<div id="dica"></div>
+<div id="painelPai">
+  <button class="btn am" id="bEsconder">Esconder moeda aqui</button>
+  <div class="linha"><button class="btn vd" id="bProntoPai">Pronto! Chamar as meninas</button><button class="btn vm" id="bApagar">Apagar todas</button></div>
+</div>
+<!-- telas -->
+<div class="tela on" id="tInicio">
+  <svg id="moedaGrande" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#ffc21f" stroke="#3b2340" stroke-width="5"/><circle cx="50" cy="50" r="33" fill="none" stroke="#fff07a" stroke-width="5"/><path d="M50 28l6 13 14 1-11 9 4 14-13-8-13 8 4-14-11-9 14-1z" fill="#fff07a" stroke="#c88a00" stroke-width="2"/></svg>
+  <h1>Caça às moedas</h1>
+  <button class="btn am" id="bProcurar">Procurar moedas</button>
+  <button class="btn ro" id="bPai">Esconder (segure)</button>
+  <p id="aviso">A câmera só aparece na tela. Nada é gravado nem enviado.</p>
+</div>
+<div class="tela" id="tFim">
+  <svg viewBox="0 0 100 100" style="width:150px;height:150px"><ellipse cx="50" cy="58" rx="40" ry="32" fill="#ff9ac0" stroke="#3b2340" stroke-width="5"/><circle cx="82" cy="54" r="10" fill="#ff7aa8" stroke="#3b2340" stroke-width="4"/><rect x="38" y="26" width="24" height="7" rx="3" fill="#3b2340"/><circle cx="32" cy="50" r="4" fill="#3b2340"/><g fill="#ffc21f" stroke="#3b2340" stroke-width="3"><circle cx="40" cy="14" r="9"/><circle cx="60" cy="10" r="9"/></g></svg>
+  <h1>Cofrinho cheio!</h1>
+  <p id="fimTxt"></p>
+  <button class="btn am" id="bDeNovo">Procurar de novo</button>
+  <button class="btn ro" id="bPai2">Esconder outras (segure)</button>
+</div>
+<script src="../kit.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),g=cv.getContext('2d');let W=0,H=0,DPR=1;
+function rs(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0)}rs();addEventListener('resize',rs);
+const LSG=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},LSS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let MOEDAS=LSG('moedas_v1',[]); // {d:[x,y,z], ok:false}
+const salva=()=>LSS('moedas_v1',MOEDAS);
+let modo='inicio';
+/* ---------- orientação do celular ---------- */
+const D=Math.PI/180;
+let ori={a:0,b:90,c:0},temSensor=false,absoluto=false;
+function rotMat(a,b,c){a*=D;b*=D;c*=D;const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cc=Math.cos(c),sc=Math.sin(c);
+ // R = Rz(a) * Rx(b) * Ry(c)  (padrão W3C)
+ return[[ca*cc-sa*sb*sc,-sa*cb,ca*sc+sa*sb*cc],[sa*cc+ca*sb*sc,ca*cb,sa*sc-ca*sb*cc],[-cb*sc,sb,cb*cc]]}
+const mul=(R,v)=>[R[0][0]*v[0]+R[0][1]*v[1]+R[0][2]*v[2],R[1][0]*v[0]+R[1][1]*v[1]+R[1][2]*v[2],R[2][0]*v[0]+R[2][1]*v[1]+R[2][2]*v[2]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)};
+let F=[0,1,0],RT=[1,0,0],UP=[0,0,1]; // frente, direita e cima da tela (suavizados)
+function angTela(){const a=(screen.orientation&&typeof screen.orientation.angle==='number')?screen.orientation.angle:(typeof window.orientation==='number'?window.orientation:0);return a*D}
+function atualizaVetores(){const R=rotMat(ori.a,ori.b,ori.c);const f=mul(R,[0,0,-1]),r=mul(R,[1,0,0]),u=mul(R,[0,1,0]);const t=angTela(),ct=Math.cos(t),st=Math.sin(t);
+ const rs_=[0,1,2].map(i=>ct*r[i]-st*u[i]),us=[0,1,2].map(i=>st*r[i]+ct*u[i]);
+ const k=.35;F=norm(F.map((v,i)=>v+(f[i]-v)*k));RT=norm(RT.map((v,i)=>v+(rs_[i]-v)*k));UP=norm(UP.map((v,i)=>v+(us[i]-v)*k))}
+function onOri(e){if(e.alpha==null&&e.beta==null)return;temSensor=true;let a=e.alpha||0;if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))a=360-e.webkitCompassHeading;
+ if(e.type==='deviceorientationabsolute')absoluto=true;else if(absoluto)return;ori={a,b:e.beta||0,c:e.gamma||0}}
+addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
+async function pedeSensor(){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();return r==='granted'}}catch(e){}return true}
+/* sem sensor (computador): arrastar o dedo para olhar em volta */
+let arr=null;
+cv.addEventListener('pointerdown',e=>{arr={x:e.clientX,y:e.clientY,a:ori.a,b:ori.b,t:performance.now(),mov:false}});
+cv.addEventListener('pointermove',e=>{if(!arr||temSensor)return;const dx=e.clientX-arr.x,dy=e.clientY-arr.y;if(Math.hypot(dx,dy)>6)arr.mov=true;ori.a=arr.a+dx*.15;ori.b=Math.max(10,Math.min(170,arr.b+dy*.15))});
+cv.addEventListener('pointerup',e=>{const a=arr;arr=null;if(a&&!a.mov)toque(e.clientX,e.clientY)});
+/* ---------- câmera ---------- */
+let stream=null;
+async function ligaCamera(){if(stream)return true;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});$('#video').srcObject=stream;await $('#video').play().catch(()=>{});return true}catch(e){return false}}
+function desligaCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;$('#video').srcObject=null}}
+/* ---------- projeção ---------- */
+const HFOV=58*D;
+function projeta(d){const z=dot(d,F);if(z<=0.05)return null;const x=dot(d,RT)/z,y=dot(d,UP)/z;const fx=(W/2)/Math.tan((W>H?HFOV*1.25:HFOV)/2);return{x:W/2+x*fx,y:H/2-y*fx,z}}
+/* ---------- desenho ---------- */
+let t0=performance.now(),fx_=[];
+function moeda(x,y,r,t,glow=1){const s=Math.abs(Math.cos(t*2.2))*.85+.15;
+ g.save();g.translate(x,y+Math.sin(t*3)*r*.12);
+ const gr=g.createRadialGradient(0,0,r*.3,0,0,r*2.3);gr.addColorStop(0,`rgba(255,240,140,${.55*glow})`);gr.addColorStop(1,'rgba(255,240,140,0)');g.fillStyle=gr;g.beginPath();g.arc(0,0,r*2.3,0,7);g.fill();
+ g.scale(s,1);g.lineWidth=r*.12;g.strokeStyle='#3b2340';g.fillStyle='#ffc21f';g.beginPath();g.arc(0,0,r,0,7);g.fill();g.stroke();
+ g.strokeStyle='#fff07a';g.lineWidth=r*.1;g.beginPath();g.arc(0,0,r*.72,0,7);g.stroke();
+ g.fillStyle='#fff07a';g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.25:r*.55;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}g.closePath();g.fill();
+ g.restore();
+ for(let i=0;i<3;i++){const a=t*1.6+i*2.1,px=x+Math.cos(a)*r*1.5,py=y+Math.sin(a*1.3)*r*1.2,k=(Math.sin(t*5+i)+1)/2;g.fillStyle=`rgba(255,255,255,${k})`;g.beginPath();g.moveTo(px,py-8*k);g.lineTo(px+2.5,py);g.lineTo(px,py+8*k);g.lineTo(px-2.5,py);g.fill()}}
+function seta(ang,t){const cx=W/2,cy=H/2,R=Math.min(W,H)*.36;const x=cx+Math.cos(ang)*R,y=cy+Math.sin(ang)*R,p=1+Math.sin(t*6)*.12;
+ g.save();g.translate(x,y);g.rotate(ang);g.scale(p,p);g.fillStyle='#ffc21f';g.strokeStyle='#3b2340';g.lineWidth=6;g.lineJoin='round';
+ g.beginPath();g.moveTo(42,0);g.lineTo(0,-30);g.lineTo(0,-13);g.lineTo(-34,-13);g.lineTo(-34,13);g.lineTo(0,13);g.lineTo(0,30);g.closePath();g.fill();g.stroke();g.restore()}
+function loop(){const t=(performance.now()-t0)/1000;atualizaVetores();g.clearRect(0,0,W,H);
+ if(!stream){const gr=g.createRadialGradient(W/2,H*.4,10,W/2,H*.4,Math.max(W,H));gr.addColorStop(0,'#6a4a9a');gr.addColorStop(1,'#2a1a4a');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  // grade para dar noção de giro sem câmera
+  g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=2;for(let i=0;i<36;i++){const a=i*10*D;const d=[Math.cos(a),Math.sin(a),0];const p=projeta(d);if(p){g.beginPath();g.moveTo(p.x,0);g.lineTo(p.x,H);g.stroke()}}}
+ if(modo==='procurar'||modo==='pai'){let alvo=null,melhor=-2,visivel=false;
+  for(const m of MOEDAS){if(m.ok)continue;const p=projeta(m.d);const fd=dot(m.d,F);if(fd>melhor){melhor=fd;alvo=m}
+   if(p&&p.x>-80&&p.x<W+80&&p.y>-80&&p.y<H+80){moeda(p.x,p.y,Math.min(W,H)*(modo==='pai'?.07:.11),t+m.d[0]*9,modo==='pai'?.5:1);if(p.x>0&&p.x<W&&p.y>0&&p.y<H)visivel=true}}
+  if(modo==='procurar'&&alvo&&!visivel){const x=dot(alvo.d,RT),y=dot(alvo.d,UP);seta(Math.atan2(-y,x),t)}
+  if(modo==='procurar')$('#dica').textContent=visivel?'Toque na moeda!':(alvo?'Gire o celular para o lado da seta':'');}
+ for(const f of fx_){f.t+=1/60;for(const p of f.ps){p.x+=p.vx;p.y+=p.vy;p.vy+=.35;g.fillStyle=p.c;g.globalAlpha=Math.max(0,1-f.t);g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}g.globalAlpha=1}
+ fx_=fx_.filter(f=>f.t<1);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+function explode(x,y){fx_.push({t:0,ps:Array.from({length:40},()=>({x,y,vx:rnd(-8,8),vy:rnd(-12,-2),r:rnd(3,7),c:pick(['#ffc21f','#fff07a','#ffffff','#ff9ac0'])}))})}
+/* ---------- tocar nas moedas ---------- */
+function toque(x,y){if(modo!=='procurar')return;let pego=null,dm=1e9;const R=Math.min(W,H)*.11*1.6;
+ for(const m of MOEDAS){if(m.ok)continue;const p=projeta(m.d);if(!p)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<R&&d<dm){dm=d;pego={m,p}}}
+ if(!pego){SOM.pop();return}
+ pego.m.ok=true;salva();explode(pego.p.x,pego.p.y);plim();atualizaPlacar(true);
+ const faltam=MOEDAS.filter(m=>!m.ok).length;
+ if(faltam===0){setTimeout(()=>{SOM.festa();confete(140);fala('Parabéns! Vocês acharam todas as moedas!');$('#fimTxt').textContent=`Vocês acharam ${MOEDAS.length} moeda${MOEDAS.length>1?'s':''} de ouro!`;mostra('tFim')},700)}
+ else fala(pick(['Achou uma moeda!','Muito bem!','Mais uma!','Que legal!'])+(faltam===1?' Falta só uma!':` Faltam ${faltam}.`))}
+function plim(){audioOn();[1318,1760,2093].forEach((f,i)=>setTimeout(()=>bip(f,.18,'triangle',.12),i*70))}
+function atualizaPlacar(pula){const ach=MOEDAS.filter(m=>m.ok).length;$('#conta').textContent=`${ach}/${MOEDAS.length}`;if(pula){const p=$('#placar');p.classList.remove('pula');void p.offsetWidth;p.classList.add('pula')}}
+/* ---------- telas e modos ---------- */
+function mostra(id){document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('on',t.id===id));if(id){modo='inicio';$('#painelPai').classList.remove('on');$('#mira').classList.remove('on');$('#dica').style.display='none'}}
+function segurar(el,fn){let t=null;el.addEventListener('pointerdown',e=>{e.preventDefault();el.classList.add('seg');t=setTimeout(()=>{el.classList.remove('seg');fn()},650)});['pointerup','pointerleave','pointercancel'].forEach(k=>el.addEventListener(k,()=>{clearTimeout(t);el.classList.remove('seg')}))}
+async function prepara(){audioOn();await pedeSensor();const ok=await ligaCamera();if(!ok)$('#dica').textContent='Sem câmera: arraste o dedo para olhar em volta';return ok}
+async function modoProcurar(){if(!MOEDAS.length){fala('Peça para o papai esconder as moedas primeiro!');$('#aviso').textContent='Ainda não tem moedas escondidas. Segure o botão "Esconder" para o papai esconder.';return}
+ if(!MOEDAS.some(m=>!m.ok))MOEDAS.forEach(m=>m.ok=false);salva();
+ mostra(null);modo='procurar';$('#dica').style.display='';await prepara();atualizaPlacar();fala('Vamos procurar as moedas de ouro! Gire o celular devagar.')}
+async function modoPai(){mostra(null);modo='pai';$('#painelPai').classList.add('on');$('#mira').classList.add('on');$('#dica').style.display='';await prepara();
+ MOEDAS.forEach(m=>m.ok=false);atualizaPlacar();$('#dica').textContent='Fique num lugar fixo da casa. Aponte e toque em "Esconder moeda aqui".'}
+$('#bProcurar').onclick=modoProcurar;$('#bDeNovo').onclick=modoProcurar;
+segurar($('#bPai'),modoPai);segurar($('#bPai2'),modoPai);
+$('#bEsconder').onclick=()=>{if(MOEDAS.length>=15){fala('Já tem quinze moedas!');return}MOEDAS.push({d:F.slice(),ok:false});salva();plim();atualizaPlacar(true);$('#dica').textContent=`${MOEDAS.length} moeda${MOEDAS.length>1?'s':''} escondida${MOEDAS.length>1?'s':''}. Vire o celular e esconda mais!`};
+$('#bApagar').onclick=()=>{MOEDAS=[];salva();atualizaPlacar();SOM.erro();$('#dica').textContent='Todas apagadas. Esconda de novo.'};
+$('#bProntoPai').onclick=()=>{if(!MOEDAS.length){$('#dica').textContent='Esconda pelo menos uma moeda.';return}$('#painelPai').classList.remove('on');$('#mira').classList.remove('on');MOEDAS.forEach(m=>m.ok=false);salva();modo='procurar';atualizaPlacar();fala('Meninas, as moedas estão escondidas! Fiquem aqui e girem o celular para procurar.')};
+segurar($('#casa'),()=>{desligaCamera();location.href='../'});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)desligaCamera();else if(modo!=='inicio')ligaCamera()});
+$('#dica').style.display='none';atualizaPlacar();
+window.__m={get M(){return MOEDAS},get F(){return F},set ori(v){ori=v},get modo(){return modo},projeta};
+</script>
+</body>
+</html>
