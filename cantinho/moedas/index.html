@@ -50,6 +50,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2a1a4a;font-family:ui
   <div id="placar"><svg viewBox="0 0 48 48"><ellipse cx="24" cy="28" rx="19" ry="15" fill="#ff9ac0" stroke="#3b2340" stroke-width="3"/><circle cx="38" cy="26" r="5" fill="#ff7aa8" stroke="#3b2340" stroke-width="2.5"/><rect x="18" y="12" width="12" height="4" rx="2" fill="#3b2340"/><circle cx="16" cy="24" r="2.2" fill="#3b2340"/><path d="M14 40v4M32 40v4" stroke="#3b2340" stroke-width="4" stroke-linecap="round"/></svg><span id="conta">0/0</span></div>
 </div>
 <div id="dica"></div>
+<div id="semSensor" style="position:fixed;inset:0;z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:rgba(40,20,70,.88);color:#fff;font-weight:800;font-size:18px"><div style="font-size:22px">O celular não está mandando o movimento</div><div id="semTxt" style="max-width:420px;line-height:1.4">Toque no botão e aceite a permissão de movimento.</div><button class="btn am" id="bPermitir">Permitir movimento</button><button class="btn ro" id="bSemSensor">Jogar arrastando o dedo</button></div>
 <div id="painelPai">
   <button class="btn am" id="bEsconder">Esconder moeda aqui</button>
   <div class="linha"><button class="btn vd" id="bProntoPai">Pronto! Chamar as meninas</button><button class="btn vm" id="bApagar">Apagar todas</button></div>
@@ -91,10 +92,11 @@ function angTela(){const a=(screen.orientation&&typeof screen.orientation.angle=
 function atualizaVetores(){const R=rotMat(ori.a,ori.b,ori.c);const f=mul(R,[0,0,-1]),r=mul(R,[1,0,0]),u=mul(R,[0,1,0]);const t=angTela(),ct=Math.cos(t),st=Math.sin(t);
  const rs_=[0,1,2].map(i=>ct*r[i]-st*u[i]),us=[0,1,2].map(i=>st*r[i]+ct*u[i]);
  const k=.35;F=norm(F.map((v,i)=>v+(f[i]-v)*k));RT=norm(RT.map((v,i)=>v+(rs_[i]-v)*k));UP=norm(UP.map((v,i)=>v+(us[i]-v)*k))}
-function onOri(e){if(e.alpha==null&&e.beta==null)return;temSensor=true;let a=e.alpha||0;if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))a=360-e.webkitCompassHeading;
+function onOri(e){if(usarDedo)return;if(e.alpha==null&&e.beta==null)return;temSensor=true;ultimoEvt=performance.now();let a=e.alpha||0;if(typeof e.webkitCompassHeading==='number'&&!isNaN(e.webkitCompassHeading))a=360-e.webkitCompassHeading;
  if(e.type==='deviceorientationabsolute')absoluto=true;else if(absoluto)return;ori={a,b:e.beta||0,c:e.gamma||0}}
 addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
-async function pedeSensor(){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();return r==='granted'}}catch(e){}return true}
+let pedido=null;function pedeSensor(){if(pedido)return pedido;pedido=(async()=>{try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){pedido=null;return false}}}catch(e){pedido=null;return false}return true})();return pedido}
+let ultimoEvt=0;
 /* sem sensor (computador): arrastar o dedo para olhar em volta */
 let arr=null;
 cv.addEventListener('pointerdown',e=>{arr={x:e.clientX,y:e.clientY,a:ori.a,b:ori.b,t:performance.now(),mov:false}});
@@ -145,14 +147,19 @@ function plim(){audioOn();[1318,1760,2093].forEach((f,i)=>setTimeout(()=>bip(f,.
 function atualizaPlacar(pula){const ach=MOEDAS.filter(m=>m.ok).length;$('#conta').textContent=`${ach}/${MOEDAS.length}`;if(pula){const p=$('#placar');p.classList.remove('pula');void p.offsetWidth;p.classList.add('pula')}}
 /* ---------- telas e modos ---------- */
 function mostra(id){document.querySelectorAll('.tela').forEach(t=>t.classList.toggle('on',t.id===id));if(id){modo='inicio';$('#painelPai').classList.remove('on');$('#mira').classList.remove('on');$('#dica').style.display='none'}}
-function segurar(el,fn){let t=null;el.addEventListener('pointerdown',e=>{e.preventDefault();el.classList.add('seg');t=setTimeout(()=>{el.classList.remove('seg');fn()},650)});['pointerup','pointerleave','pointercancel'].forEach(k=>el.addEventListener(k,()=>{clearTimeout(t);el.classList.remove('seg')}))}
-async function prepara(){audioOn();await pedeSensor();const ok=await ligaCamera();if(!ok)$('#dica').textContent='Sem câmera: arraste o dedo para olhar em volta';return ok}
+function segurar(el,fn){let t=null;el.addEventListener('pointerdown',e=>{e.preventDefault();pedeSensor();audioOn();el.classList.add('seg');t=setTimeout(()=>{el.classList.remove('seg');fn()},650)});['pointerup','pointerleave','pointercancel'].forEach(k=>el.addEventListener(k,()=>{clearTimeout(t);el.classList.remove('seg')}))}
+function checaSensor(){setTimeout(()=>{if(modo==='inicio'||usarDedo)return;if(performance.now()-ultimoEvt>1500){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),app=/Instagram|FBAN|FBAV|WhatsApp|Line\//i.test(navigator.userAgent);
+ $('#semTxt').textContent=app?'Abra este link no Safari ou no Chrome. Dentro do WhatsApp/Instagram o sensor não funciona.':ios?'Toque em "Permitir movimento" e escolha Permitir. Se não aparecer a pergunta, feche a aba e abra de novo pelo Safari.':'Toque em "Permitir movimento". Se não funcionar, abra o link pelo Chrome.';$('#semSensor').style.display='flex'}else $('#semSensor').style.display='none'},1600)}
+let usarDedo=false;
+$('#bPermitir').onclick=async()=>{pedido=null;const ok=await pedeSensor();setTimeout(()=>{if(performance.now()-ultimoEvt<1500)$('#semSensor').style.display='none';else $('#semTxt').textContent='Ainda sem movimento. Feche a aba, abra de novo pelo Safari/Chrome e aceite a permissão.'},900)};
+$('#bSemSensor').onclick=()=>{usarDedo=true;temSensor=false;$('#semSensor').style.display='none';$('#dica').textContent='Arraste o dedo na tela para olhar em volta'};
+async function prepara(){audioOn();await pedeSensor();checaSensor();const ok=await ligaCamera();if(!ok)$('#dica').textContent='Sem câmera: arraste o dedo para olhar em volta';return ok}
 async function modoProcurar(){if(!MOEDAS.length){fala('Peça para o papai esconder as moedas primeiro!');$('#aviso').textContent='Ainda não tem moedas escondidas. Segure o botão "Esconder" para o papai esconder.';return}
  if(!MOEDAS.some(m=>!m.ok))MOEDAS.forEach(m=>m.ok=false);salva();
  mostra(null);modo='procurar';$('#dica').style.display='';await prepara();atualizaPlacar();fala('Vamos procurar as moedas de ouro! Gire o celular devagar.')}
 async function modoPai(){mostra(null);modo='pai';$('#painelPai').classList.add('on');$('#mira').classList.add('on');$('#dica').style.display='';await prepara();
  MOEDAS.forEach(m=>m.ok=false);atualizaPlacar();$('#dica').textContent='Fique num lugar fixo da casa. Aponte e toque em "Esconder moeda aqui".'}
-$('#bProcurar').onclick=modoProcurar;$('#bDeNovo').onclick=modoProcurar;
+$('#bProcurar').addEventListener('pointerdown',()=>{pedeSensor();audioOn()});$('#bDeNovo').addEventListener('pointerdown',()=>{pedeSensor();audioOn()});$('#bProcurar').onclick=modoProcurar;$('#bDeNovo').onclick=modoProcurar;
 segurar($('#bPai'),modoPai);segurar($('#bPai2'),modoPai);
 $('#bEsconder').onclick=()=>{if(MOEDAS.length>=15){fala('Já tem quinze moedas!');return}MOEDAS.push({d:F.slice(),ok:false});salva();plim();atualizaPlacar(true);$('#dica').textContent=`${MOEDAS.length} moeda${MOEDAS.length>1?'s':''} escondida${MOEDAS.length>1?'s':''}. Vire o celular e esconda mais!`};
 $('#bApagar').onclick=()=>{MOEDAS=[];salva();atualizaPlacar();SOM.erro();$('#dica').textContent='Todas apagadas. Esconda de novo.'};
