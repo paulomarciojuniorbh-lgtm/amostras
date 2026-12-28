@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bora Junto · Administração</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0d0d10;--card:#16161c;--ln:#272732;--ac:#f97316;--ach:#fb8b3c;--gold:#f59e0b;--tx:#f4f4f5;--mu:#a1a1aa;--ok:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hide{display:none!important}
+header{position:sticky;top:0;z-index:20;background:rgba(13,13,16,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
+.hd{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-weight:900;font-size:19px}.logo b{color:var(--ac)}.logo small{font-size:12px;color:var(--mu);font-weight:700;margin-left:6px}
+.sp{flex:1}
+.btn{border:none;border-radius:10px;padding:8px 14px;font-weight:700;background:var(--ac);color:#fff;min-height:38px}
+.btn:hover{background:var(--ach)}.btn.gh{background:transparent;border:1px solid var(--ln)}.btn.gh:hover{border-color:var(--mu)}
+.btn:disabled{opacity:.35;cursor:not-allowed}.btn.ok{background:#15803d}.btn.bad{background:#b91c1c}.btn.sm{padding:5px 10px;min-height:32px;font-size:13px}
+main{max-width:1240px;margin:0 auto;padding:16px}
+.demo{background:#2a1d08;border:1px solid #5a3d0a;color:#fcd34d;border-radius:12px;padding:9px 14px;font-size:13px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px}
+.kpi b{display:block;font-size:30px;line-height:1.1}.kpi span{color:var(--mu);font-size:13px}.kpi.alert b{color:var(--gold)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;scrollbar-width:none}
+.tabs button{flex:none;border:1px solid var(--ln);background:var(--card);color:var(--mu);border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px}
+.tabs button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.tabs i{font-style:normal;background:var(--gold);color:#1a1000;border-radius:999px;padding:0 7px;margin-left:6px;font-size:12px}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+input,select,textarea{background:#0f0f14;border:1px solid var(--ln);border-radius:10px;padding:8px 10px;font-size:16px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mu);font-weight:600;font-size:12px;padding:8px;border-bottom:1px solid var(--ln);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid #1f1f28;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.t-aprovado{background:#0f3a1e;color:#86efac}.t-em_analise{background:#3a2a0a;color:#fcd34d}.t-pendente{background:#27272a;color:#d4d4d8}.t-recusado,.t-banido{background:#3a1010;color:#fca5a5}.t-admin{background:#1e3a8a;color:#bfdbfe}
+.vcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.vc{background:#111117;border:1px solid var(--ln);border-radius:14px;padding:12px}
+.vc .fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.vc img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--ln);background:#0a0a0e;cursor:zoom-in}
+.vc .fotos small{color:var(--mu);font-size:12px}
+.vc .acts{display:flex;gap:8px}
+.m{color:var(--mu);font-size:13px}
+.idade{font-weight:800}.idade.menor{color:#fca5a5}
+.vazio{color:var(--mu);text-align:center;padding:30px}
+.row-ed td input,.row-ed td select{width:100%}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
+.md{background:var(--card);border:1px solid var(--ln);border-radius:18px;width:100%;max-width:620px;max-height:92vh;overflow:auto;padding:18px}
+.md h2{margin:0 0 6px}
+.md .big{width:100%;border-radius:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:14px}
+.grid2 span{color:var(--mu)}
+.mbt{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}
+.err{color:#fca5a5;font-size:13px;min-height:18px}
+.ico{width:20px;height:20px;vertical-align:middle}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#24242e;border:1px solid var(--ln);border-radius:12px;padding:10px 16px;z-index:60;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+.login{max-width:380px;margin:60px auto}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+:focus-visible{outline:2px solid var(--ach);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="hd"><div class="logo">BORA <b>JUNTO</b><small>Administração</small></div><div class="sp"></div><a class="btn gh sm" href="index.html">Ver o site</a><button class="btn gh sm hide" id="bSair">Sair</button></div></header>
+<main>
+ <div id="vLogin" class="login box hide"><h2 style="margin-top:0">Entrar como administrador</h2>
+  <p class="m">Use a mesma conta do site. Ela precisa ter o papel de admin (veja o README).</p>
+  <div style="display:grid;gap:8px"><input id="lEm" type="email" placeholder="E-mail" autocomplete="email"><input id="lSe" type="password" placeholder="Senha" autocomplete="current-password"></div>
+  <div class="err" id="lEr"></div><button class="btn" id="lEnt" style="width:100%">Entrar</button></div>
+ <div id="vApp" class="hide">
+  <div id="demoAviso" class="demo hide">Modo demonstração: dados de exemplo. O que você mudar em Serviços e Assinaturas aparece no site de demonstração neste navegador.</div>
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="box" id="painel"></div>
+ </div>
+</main>
+<div id="ov" class="ov hide"><div class="md" id="md" role="dialog" aria-modal="true"></div></div>
+<div id="toast"></div>
+<script>
+{
+// ===================== CONFIGURAÇÃO (mesmos valores do index.html) =====================
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+// =======================================================================================
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let tT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),2600)}
+const sb=(SUPABASE_URL&&SUPABASE_ANON_KEY&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+const DEMO=!sb;
+const ICO={todas:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',esporte:'<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/>',teatro:'<path d="M4 4h16v6a8 8 0 0 1-16 0z"/><path d="M8.5 13a4 4 0 0 0 7 0"/>',shows:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',gastronomia:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 13v8M17 3c-2 0-3 3-3 6s1 4 3 4v8"/>',passeios:'<path d="M3 20l6-10 4 6 3-4 5 8z"/><circle cx="17" cy="6" r="2"/>',museus:'<path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',jogos:'<rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 11v4M6 13h4"/>',treino:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',idiomas:'<path d="M4 5h16v11H9l-5 4z"/>',networking:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/>'};
+const ICON_N={todas:'Genérico',esporte:'Bola',teatro:'Máscara',shows:'Música',gastronomia:'Talheres',passeios:'Montanha',museus:'Museu',jogos:'Controle',treino:'Haltere',idiomas:'Balão',networking:'Pessoas'};
+const svg=k=>`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]||ICO.todas}</svg>`;
+const ST={aprovado:'Verificado',em_analise:'Em análise',pendente:'Sem verificação',recusado:'Recusado'};
+const MOT={contato:'Contato no anúncio',conteudo_sexual:'Romântico ou sexual',golpe:'Golpe',menor_de_idade:'Possível menor de idade',ofensivo:'Ofensivo',outro:'Outro'};
+const idade=d=>{if(!d)return null;const n=new Date(d+'T12:00:00'),h=new Date();let a=h.getFullYear()-n.getFullYear();if(h.getMonth()<n.getMonth()||(h.getMonth()===n.getMonth()&&h.getDate()<n.getDate()))a--;return a};
+const dt=d=>d?new Date(/^\d{4}-\d{2}-\d{2}$/.test(d)?d+'T12:00:00':d).toLocaleDateString('pt-BR'):'—';
+const brl=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',');
+
+// ---------- dados de demonstração ----------
+const fakeImg=(t,c)=>'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="${c}"/><rect x="30" y="40" width="340" height="220" rx="16" fill="#fff" opacity=".9"/><circle cx="110" cy="140" r="44" fill="#c9b49a"/><rect x="180" y="100" width="160" height="14" rx="7" fill="#999"/><rect x="180" y="130" width="120" height="14" rx="7" fill="#bbb"/><rect x="180" y="160" width="140" height="14" rx="7" fill="#bbb"/><text x="200" y="240" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#555">${t}</text></svg>`);
+const D={
+ users:[
+  {id:'u1',apelido:'TorcedorBH',email:'joao@exemplo.com',cidade:'Belo Horizonte',creditos:14,papel:'usuario',verificado:'aprovado',banido:false,nota:4.9,criado:'2026-12-02',nascimento:'1991-04-12',anuncios:3,denuncias:0},
+  {id:'u2',apelido:'Lu.SLZ',email:'luciana@exemplo.com',cidade:'São Luís',creditos:32,papel:'usuario',verificado:'aprovado',banido:false,nota:5,criado:'2026-12-05',nascimento:'1994-09-30',anuncios:2,denuncias:0},
+  {id:'u3',apelido:'NovoNaIlha',email:'pedro@exemplo.com',cidade:'São Luís',creditos:20,papel:'usuario',verificado:'em_analise',banido:false,nota:5,criado:'2026-12-27',nascimento:'1998-01-22',anuncios:0,denuncias:0,doc:fakeImg('RG · frente','#5b7a99'),selfie:fakeImg('Selfie com documento','#7a5b99')},
+  {id:'u4',apelido:'Corredora88',email:'carla@exemplo.com',cidade:'Fortaleza',creditos:20,papel:'usuario',verificado:'em_analise',banido:false,nota:5,criado:'2026-12-28',nascimento:'2009-03-10',anuncios:0,denuncias:0,doc:fakeImg('CNH · frente','#4a8a6a'),selfie:fakeImg('Selfie com documento','#8a6a4a')},
+  {id:'u5',apelido:'RockSP',email:'marcos@exemplo.com',cidade:'São Paulo',creditos:3,papel:'usuario',verificado:'aprovado',banido:false,nota:4.7,criado:'2026-11-20',nascimento:'1987-07-07',anuncios:4,denuncias:2},
+  {id:'u6',apelido:'Visitante',email:'ana@exemplo.com',cidade:'Recife',creditos:20,papel:'usuario',verificado:'pendente',banido:false,nota:5,criado:'2026-12-28',nascimento:null,anuncios:0,denuncias:0},
+  {id:'u7',apelido:'SpamMan',email:'spam@exemplo.com',cidade:'Rio de Janeiro',creditos:0,papel:'usuario',verificado:'aprovado',banido:true,nota:2.1,criado:'2026-12-10',nascimento:'1990-02-02',anuncios:1,denuncias:4},
+  {id:'u0',apelido:'Admin',email:'voce@exemplo.com',cidade:'São Luís',creditos:999,papel:'admin',verificado:'aprovado',banido:false,nota:5,criado:'2026-11-01',nascimento:'1985-05-05',anuncios:0,denuncias:0}],
+ anuncios:{u1:['Companhia para o clássico no Mineirão','Festival na Praça da Liberdade','Show no Mineirão'],u2:['Peça no Teatro Arthur Azevedo','Exposição no Centro Histórico'],u5:['Show de rock no Allianz','Festa de rock no Centro','Ensaio aberto','Karaokê na Augusta'],u7:['Me chama que eu explico (removido)']},
+ denuncias:[{id:1,anuncio:'Show de rock no Allianz',autorId:'u5',autor:'RockSP',motivo:'contato',detalhe:'Colocou o @ do Instagram na descrição de um jeito disfarçado.',resolvida:false,criado:'2026-12-27'},
+  {id:2,anuncio:'Festa de rock no Centro',autorId:'u5',autor:'RockSP',motivo:'golpe',detalhe:'Pediu Pix adiantado para "reservar a mesa".',resolvida:false,criado:'2026-12-28'},
+  {id:3,anuncio:'Me chama que eu explico (removido)',autorId:'u7',autor:'SpamMan',motivo:'conteudo_sexual',detalhe:'',resolvida:true,criado:'2026-12-11'}],
+ cats:LS.get('bj_demo_cats',[['esporte','Futebol e esportes'],['teatro','Teatro e cinema'],['shows','Shows e festas'],['gastronomia','Gastronomia'],['passeios','Passeios e trilhas'],['museus','Museus e exposições'],['jogos','Jogos e games'],['treino','Academia e corrida'],['idiomas','Idiomas e estudos'],['networking','Eventos e networking']].map(([slug,nome],i)=>({slug,nome,icone:slug,ordem:(i+1)*10,ativo:true}))),
+ planos:LS.get('bj_demo_planos',[{id:'p1',tipo:'assinatura',nome:'VIP Mensal',preco:29.9,creditos:60,beneficios:'Selo VIP no perfil · 60 créditos por mês · 2 destaques grátis',destaque:true,ativo:true,ordem:10},{id:'p2',tipo:'pacote',nome:'Pacote 30 créditos',preco:14.9,creditos:30,beneficios:'Para enviar propostas e destacar pedidos',destaque:false,ativo:true,ordem:20},{id:'p3',tipo:'pacote',nome:'Pacote 100 créditos',preco:39.9,creditos:100,beneficios:'Melhor custo por crédito',destaque:false,ativo:true,ordem:30}])};
+const salvaDemo=()=>{LS.set('bj_demo_cats',D.cats);LS.set('bj_demo_planos',D.planos)};
+
+// ---------- camada de dados ----------
+const api={
+ async usuarios(q){if(DEMO){const t=(q||'').toLowerCase();return D.users.filter(u=>!t||[u.apelido,u.email,u.cidade].join(' ').toLowerCase().includes(t))}const {data,error}=await sb.rpc('admin_usuarios',{p_busca:q||null});if(error)throw error;return data},
+ async fotos(u){if(DEMO)return{doc:u.doc,selfie:u.selfie};const {data:v}=await sb.from('verificacoes').select('doc_path,selfie_path,nascimento,enviado_em').eq('usuario',u.id).maybeSingle();if(!v)return{};const a=await sb.storage.from('verificacoes').createSignedUrl(v.doc_path,600),b=await sb.storage.from('verificacoes').createSignedUrl(v.selfie_path,600);return{doc:a.data?.signedUrl,selfie:b.data?.signedUrl,enviado:v.enviado_em}},
+ async verificar(id,ok,mot){if(DEMO){const u=D.users.find(x=>x.id===id);if(ok&&idade(u.nascimento)<18)throw new Error('Usuário menor de 18 anos: não pode ser aprovado');u.verificado=ok?'aprovado':'recusado';u.motivo=mot;return}const {error}=await sb.rpc('admin_verificar',{p_usuario:id,p_aprovar:ok,p_motivo:mot||null});if(error)throw error},
+ async banir(id,b){if(DEMO){D.users.find(x=>x.id===id).banido=b;return}const {error}=await sb.rpc('admin_banir',{p_usuario:id,p_banir:b});if(error)throw error},
+ async creditos(id,q){if(DEMO){const u=D.users.find(x=>x.id===id);u.creditos=Math.max(0,u.creditos+q);return}const {error}=await sb.rpc('admin_creditos',{p_usuario:id,p_qtd:q});if(error)throw error},
+ async remover(id){if(DEMO){D.users=D.users.filter(x=>x.id!==id);return}const {error}=await sb.rpc('admin_remover_perfil',{p_usuario:id});if(error)throw error},
+ async anunciosDe(id){if(DEMO)return(D.anuncios[id]||[]).map((t,i)=>({titulo:t,status:'aberto',created_at:'2026-12-2'+i}));const {data}=await sb.from('anuncios').select('id,titulo,status,created_at,cidade').eq('autor',id).order('created_at',{ascending:false});return data||[]},
+ async cats(){if(DEMO)return D.cats;const {data,error}=await sb.from('categorias').select('*').order('ordem');if(error)throw error;return data},
+ async salvaCat(c,novo){if(DEMO){if(novo){if(D.cats.some(x=>x.slug===c.slug))throw new Error('Já existe um serviço com esse código');D.cats.push(c)}else Object.assign(D.cats.find(x=>x.slug===c.slug),c);D.cats.sort((a,b)=>a.ordem-b.ordem);salvaDemo();return}
+  const r=novo?await sb.from('categorias').insert(c):await sb.from('categorias').update({nome:c.nome,icone:c.icone,ordem:c.ordem,ativo:c.ativo}).eq('slug',c.slug);if(r.error)throw r.error},
+ async planos(){if(DEMO)return D.planos;const {data,error}=await sb.from('planos').select('*').order('ordem');if(error)throw error;return data},
+ async salvaPlano(p){if(DEMO){if(!p.id){p.id='p'+Date.now();D.planos.push(p)}else Object.assign(D.planos.find(x=>x.id===p.id),p);D.planos.sort((a,b)=>a.ordem-b.ordem);salvaDemo();return}
+  const {id,...rest}=p;const r=id?await sb.from('planos').update(rest).eq('id',id):await sb.from('planos').insert(rest);if(r.error)throw r.error},
+ async apagaPlano(id){if(DEMO){D.planos=D.planos.filter(x=>x.id!==id);salvaDemo();return}const {error}=await sb.from('planos').delete().eq('id',id);if(error)throw error},
+ async denuncias(){if(DEMO)return D.denuncias;const {data,error}=await sb.from('denuncias').select('id,motivo,detalhe,resolvida,created_at,anuncio,anuncios(titulo,autor,profiles:autor(apelido))').order('created_at',{ascending:false}).limit(300);if(error)throw error;
+  return data.map(d=>({id:d.id,anuncioId:d.anuncio,anuncio:d.anuncios?.titulo||'(anúncio apagado)',autorId:d.anuncios?.autor,autor:d.anuncios?.profiles?.apelido||'—',motivo:d.motivo,detalhe:d.detalhe,resolvida:d.resolvida,criado:d.created_at}))},
+ async resolver(id){if(DEMO){D.denuncias.find(x=>x.id===id).resolvida=true;return}const {error}=await sb.from('denuncias').update({resolvida:true}).eq('id',id);if(error)throw error},
+ async fecharAnuncio(id){if(DEMO)return;const {error}=await sb.from('anuncios').update({status:'fechado'}).eq('id',id);if(error)throw error}};
+
+// ---------- modal ----------
+function abrir(h,fn){$('#md').innerHTML=h;$('#ov').classList.remove('hide');if(fn)fn($('#md'))}
+function fechar(){$('#ov').classList.add('hide')}
+$('#ov').onclick=e=>{if(e.target.id==='ov')fechar()};addEventListener('keydown',e=>{if(e.key==='Escape')fechar()});
+function foto(src,t){abrir(`<h2>${esc(t)}</h2><img class="big" src="${esc(src)}" alt="${esc(t)}"><div class="mbt"><button class="btn gh" id="fF">Fechar</button></div>`,m=>m.querySelector('#fF').onclick=fechar)}
+
+// ---------- painel ----------
+let aba='verif',USERS=[];
+const TABS=[['verif','Verificações'],['users','Usuários'],['serv','Serviços'],['plan','Assinaturas e créditos'],['den','Denúncias']];
+async function kpis(){USERS=await api.usuarios('');const den=await api.denuncias();const pend=USERS.filter(u=>u.verificado==='em_analise').length,dab=den.filter(d=>!d.resolvida).length;
+ $('#kpis').innerHTML=[[USERS.length,'Usuários cadastrados'],[USERS.filter(u=>u.verificado==='aprovado').length,'Verificados'],[pend,'Aguardando verificação',pend],[USERS.filter(u=>u.banido).length,'Banidos'],[dab,'Denúncias abertas',dab]].map(([n,l,a])=>`<div class="kpi ${a?'alert':''}"><b>${n}</b><span>${l}</span></div>`).join('');
+ $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-t="${k}" class="${aba===k?'on':''}">${n}${k==='verif'&&pend?`<i>${pend}</i>`:''}${k==='den'&&dab?`<i>${dab}</i>`:''}</button>`).join('');
+ $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{aba=b.dataset.t;kpis();render()})}
+async function render(){const p=$('#painel');p.innerHTML='<div class="vazio">Carregando…</div>';try{await({verif:tVerif,users:tUsers,serv:tServ,plan:tPlan,den:tDen})[aba](p)}catch(e){p.innerHTML=`<div class="vazio">Erro: ${esc(e.message)}</div>`}}
+const refresh=async()=>{await kpis();await render()};
+
+// Verificações
+async function tVerif(p){const l=USERS.filter(u=>u.verificado==='em_analise');
+ if(!l.length){p.innerHTML='<div class="vazio">Nenhuma verificação esperando. Tudo em dia.</div>';return}
+ p.innerHTML=`<p class="m" style="margin-top:0">Confira se o rosto da selfie é o mesmo do documento, se a data de nascimento bate e se a pessoa tem 18 anos ou mais.</p><div class="vcards" id="vcs"></div>`;
+ for(const u of l){const f=await api.fotos(u);const id=idade(u.nascimento);const d=document.createElement('div');d.className='vc';
+  d.innerHTML=`<b>${esc(u.apelido)}</b> <span class="m">${esc(u.email)} · ${esc(u.cidade||'')}</span>
+   <div>Nascimento: ${u.nascimento?new Date(u.nascimento+'T12:00:00').toLocaleDateString('pt-BR'):'—'} · <span class="idade ${id<18?'menor':''}">${id??'?'} anos${id<18?' · MENOR DE IDADE':''}</span></div>
+   <div class="fotos"><div><img src="${esc(f.doc||'')}" alt="Documento" data-z="Documento de ${esc(u.apelido)}"><small>Documento</small></div><div><img src="${esc(f.selfie||'')}" alt="Selfie" data-z="Selfie de ${esc(u.apelido)}"><small>Selfie com documento</small></div></div>
+   <div class="acts"><button class="btn ok sm" data-ok ${id<18?'disabled title="Menor de idade"':''}>Aprovar</button><button class="btn bad sm" data-no>Recusar</button></div>`;
+  d.querySelectorAll('img').forEach(i=>i.onclick=()=>i.src&&foto(i.src,i.dataset.z));
+  d.querySelector('[data-ok]').onclick=async()=>{try{await api.verificar(u.id,true);toast(u.apelido+' verificado');refresh()}catch(e){toast(e.message)}};
+  d.querySelector('[data-no]').onclick=()=>recusar(u);p.querySelector('#vcs').appendChild(d)}}
+function recusar(u){abrir(`<h2>Recusar verificação de ${esc(u.apelido)}</h2><p class="m">A pessoa vê o motivo e pode enviar de novo.</p>
+ <select id="rMot" style="width:100%"><option>Foto do documento ilegível</option><option>Selfie não mostra o rosto junto do documento</option><option>Rosto da selfie diferente do documento</option><option>Data de nascimento não confere com o documento</option><option>Menor de 18 anos</option><option>Documento inválido ou de outra pessoa</option></select>
+ <div class="mbt"><button class="btn gh" id="rC">Cancelar</button><button class="btn bad" id="rS">Recusar</button></div>`,m=>{m.querySelector('#rC').onclick=fechar;m.querySelector('#rS').onclick=async()=>{try{await api.verificar(u.id,false,m.querySelector('#rMot').value);fechar();toast('Verificação recusada');refresh()}catch(e){toast(e.message)}}})}
+
+// Usuários
+async function tUsers(p){p.innerHTML=`<div class="bar"><input id="uQ" placeholder="Buscar por apelido, e-mail ou cidade" style="flex:1;min-width:220px"><select id="uF"><option value="">Todos</option><option value="aprovado">Verificados</option><option value="em_analise">Em análise</option><option value="pendente">Sem verificação</option><option value="recusado">Recusados</option><option value="banido">Banidos</option></select></div><div class="scroll"><table><thead><tr><th>Usuário</th><th>Cidade</th><th>Status</th><th>Créditos</th><th>Anúncios</th><th>Denúncias</th><th>Desde</th><th></th></tr></thead><tbody id="uT"></tbody></table></div>`;
+ const draw=async()=>{const q=p.querySelector('#uQ').value.trim(),f=p.querySelector('#uF').value;let l=await api.usuarios(q);if(f)l=l.filter(u=>f==='banido'?u.banido:u.verificado===f&&!u.banido);
+  p.querySelector('#uT').innerHTML=l.length?l.map(u=>`<tr><td><b>${esc(u.apelido)}</b>${u.papel==='admin'?' <span class="tag t-admin">admin</span>':''}<div class="m">${esc(u.email)}</div></td><td>${esc(u.cidade||'—')}</td><td>${u.banido?'<span class="tag t-banido">Banido</span>':`<span class="tag t-${esc(u.verificado)}">${ST[u.verificado]}</span>`}</td><td>${u.creditos}</td><td>${u.anuncios}</td><td>${u.denuncias?`<b style="color:var(--gold)">${u.denuncias}</b>`:0}</td><td>${dt(u.criado)}</td><td><button class="btn gh sm" data-v="${esc(u.id)}">Ver perfil</button></td></tr>`).join(''):'<tr><td colspan="8" class="vazio">Nenhum usuário encontrado.</td></tr>';
+  p.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>perfil(l.find(u=>u.id===b.dataset.v)))};
+ p.querySelector('#uQ').oninput=()=>{clearTimeout(p._t);p._t=setTimeout(draw,250)};p.querySelector('#uF').onchange=draw;await draw()}
+async function perfil(u){const an=await api.anunciosDe(u.id);const f=u.verificado!=='pendente'?await api.fotos(u):{};const id=idade(u.nascimento);const eu=u.papel==='admin';
+ abrir(`<h2>${esc(u.apelido)} ${u.banido?'<span class="tag t-banido">Banido</span>':`<span class="tag t-${esc(u.verificado)}">${ST[u.verificado]}</span>`}</h2>
+ <div class="grid2"><div><span>E-mail</span><br>${esc(u.email)}</div><div><span>Cidade</span><br>${esc(u.cidade||'—')}</div><div><span>Nascimento</span><br>${u.nascimento?new Date(u.nascimento+'T12:00:00').toLocaleDateString('pt-BR')+' ('+id+' anos)':'—'}</div><div><span>Cadastro</span><br>${dt(u.criado)}</div><div><span>Créditos</span><br><b>${u.creditos}</b></div><div><span>Avaliação</span><br>${Number(u.nota||5).toFixed(1)} ★</div></div>
+ ${f.doc||f.selfie?`<div class="vc" style="margin-top:12px"><div class="fotos" style="margin:0"><img src="${esc(f.doc||'')}" alt="Documento"><img src="${esc(f.selfie||'')}" alt="Selfie"></div></div>`:''}
+ <h3 style="margin:14px 0 6px;font-size:16px">Anúncios (${an.length})</h3>${an.length?an.map(a=>`<div class="m">• ${esc(a.titulo)} <span class="tag t-${a.status==='aberto'?'aprovado':'pendente'}">${esc(a.status)}</span></div>`).join(''):'<div class="m">Nenhum anúncio.</div>'}
+ <div class="bar" style="margin-top:14px"><input id="pCr" type="number" step="10" value="10" style="width:100px" aria-label="Créditos"><button class="btn gh sm" id="pAdd">Dar créditos</button><button class="btn gh sm" id="pTir">Tirar créditos</button></div>
+ <div class="err" id="pEr"></div>
+ <div class="mbt">${eu?'':`<button class="btn ${u.banido?'ok':'gh'}" id="pBan">${u.banido?'Reativar conta':'Banir'}</button><button class="btn bad" id="pRem">Remover perfil</button>`}<button class="btn gh" id="pF">Fechar</button></div>`,m=>{
+  m.querySelectorAll('.fotos img').forEach(i=>i.onclick=()=>i.src&&foto(i.src,i.alt));m.querySelector('#pF').onclick=fechar;
+  const cr=async s=>{const q=parseInt(m.querySelector('#pCr').value||'0',10)*s;if(!q)return;try{await api.creditos(u.id,q);u.creditos=Math.max(0,u.creditos+q);toast((s>0?'Créditos adicionados: ':'Créditos removidos: ')+Math.abs(q));fechar();refresh()}catch(e){m.querySelector('#pEr').textContent=e.message}};
+  m.querySelector('#pAdd').onclick=()=>cr(1);m.querySelector('#pTir').onclick=()=>cr(-1);
+  const bn=m.querySelector('#pBan');if(bn)bn.onclick=async()=>{try{await api.banir(u.id,!u.banido);toast(u.banido?'Conta reativada':'Usuário banido e anúncios fechados');fechar();refresh()}catch(e){m.querySelector('#pEr').textContent=e.message}};
+  const rm=m.querySelector('#pRem');if(rm)rm.onclick=()=>remover(u)})}
+function remover(u){abrir(`<h2>Remover ${esc(u.apelido)}?</h2><p>Isso apaga a conta, os anúncios, as propostas, as mensagens e as fotos da verificação. <b>Não dá para desfazer.</b></p><p class="m">Digite REMOVER para confirmar.</p><input id="rmT" style="width:100%" autocomplete="off"><div class="err" id="rmE"></div><div class="mbt"><button class="btn gh" id="rmC">Cancelar</button><button class="btn bad" id="rmS">Remover de vez</button></div>`,m=>{m.querySelector('#rmC').onclick=fechar;
+ m.querySelector('#rmS').onclick=async()=>{if(m.querySelector('#rmT').value.trim().toUpperCase()!=='REMOVER')return m.querySelector('#rmE').textContent='Digite REMOVER para confirmar.';try{await api.remover(u.id);fechar();toast('Perfil removido');refresh()}catch(e){m.querySelector('#rmE').textContent=e.message}}})}
+
+// Serviços
+const slugify=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'').slice(0,30);
+const icoSel=v=>`<select data-f="icone">${Object.keys(ICO).map(k=>`<option value="${k}" ${k===v?'selected':''}>${ICON_N[k]}</option>`).join('')}</select>`;
+async function tServ(p){const l=await api.cats();
+ p.innerHTML=`<p class="m" style="margin-top:0">Os serviços aparecem como pílulas no mural e na hora de publicar. Desative em vez de apagar, assim os pedidos antigos continuam com a categoria.</p>
+ <div class="bar"><input id="sN" placeholder="Novo serviço, ex.: Karaokê" style="flex:1;min-width:200px">${icoSel('todas').replace('data-f="icone"','id="sI"')}<button class="btn" id="sAdd">Adicionar serviço</button></div><div class="err" id="sE"></div>
+ <div class="scroll"><table><thead><tr><th></th><th>Nome</th><th>Código</th><th>Ícone</th><th>Ordem</th><th>Ativo</th><th></th></tr></thead><tbody>${l.map(c=>`<tr class="row-ed" data-s="${esc(c.slug)}"><td>${svg(c.icone)}</td><td><input data-f="nome" value="${esc(c.nome)}" maxlength="40"></td><td class="m">${esc(c.slug)}</td><td>${icoSel(c.icone)}</td><td><input data-f="ordem" type="number" value="${c.ordem}" style="width:80px"></td><td><input data-f="ativo" type="checkbox" ${c.ativo?'checked':''} style="width:20px;height:20px"></td><td><button class="btn gh sm" data-sv>Salvar</button></td></tr>`).join('')}</tbody></table></div>`;
+ p.querySelector('#sAdd').onclick=async()=>{const nome=p.querySelector('#sN').value.trim(),slug=slugify(nome);if(nome.length<2||slug.length<2)return p.querySelector('#sE').textContent='Digite o nome do serviço.';
+  try{await api.salvaCat({slug,nome,icone:p.querySelector('#sI').value,ordem:(Math.max(0,...l.map(x=>x.ordem))+10),ativo:true},true);toast('Serviço adicionado');render()}catch(e){p.querySelector('#sE').textContent=e.message}};
+ p.querySelectorAll('[data-sv]').forEach(b=>b.onclick=async()=>{const tr=b.closest('tr'),g=f=>tr.querySelector(`[data-f="${f}"]`);try{await api.salvaCat({slug:tr.dataset.s,nome:g('nome').value.trim(),icone:g('icone').value,ordem:parseInt(g('ordem').value||'100',10),ativo:g('ativo').checked},false);toast('Serviço salvo');render()}catch(e){toast(e.message)}})}
+
+// Assinaturas e créditos
+async function tPlan(p){const l=await api.planos();
+ p.innerHTML=`<p class="m" style="margin-top:0">Assinatura é cobrada todo mês e dá créditos e selo VIP. Pacote é compra avulsa de créditos. Os preços aparecem para o usuário ao tocar no saldo de créditos.</p>
+ <div class="scroll"><table><thead><tr><th>Tipo</th><th>Nome</th><th>Preço (R$)</th><th>Créditos</th><th>Benefícios</th><th>Destaque</th><th>Ativo</th><th></th></tr></thead><tbody>${[...l,{novo:1,tipo:'pacote',nome:'',preco:'',creditos:'',beneficios:'',destaque:false,ativo:true,ordem:(l.length+1)*10}].map(x=>`<tr class="row-ed" data-id="${esc(x.id||'')}"><td><select data-f="tipo"><option value="assinatura" ${x.tipo==='assinatura'?'selected':''}>Assinatura</option><option value="pacote" ${x.tipo==='pacote'?'selected':''}>Pacote</option></select></td><td><input data-f="nome" value="${esc(x.nome)}" placeholder="${x.novo?'Novo plano':''}" maxlength="40"></td><td><input data-f="preco" type="number" step="0.01" min="0" value="${esc(x.preco)}" style="width:100px"></td><td><input data-f="creditos" type="number" min="0" value="${esc(x.creditos)}" style="width:90px"></td><td><input data-f="beneficios" value="${esc(x.beneficios||'')}"></td><td><input data-f="destaque" type="checkbox" ${x.destaque?'checked':''} style="width:20px;height:20px"></td><td><input data-f="ativo" type="checkbox" ${x.ativo?'checked':''} style="width:20px;height:20px"></td><td style="white-space:nowrap"><button class="btn ${x.novo?'':'gh'} sm" data-sv>${x.novo?'Adicionar':'Salvar'}</button>${x.novo?'':` <button class="btn gh sm" data-del title="Apagar">Apagar</button>`}</td></tr>`).join('')}</tbody></table></div>
+ <p class="m">O pagamento em si (Mercado Pago, Stripe ou Pix) é ligado numa próxima etapa. Até lá, você pode dar créditos manualmente pelo perfil do usuário.</p>`;
+ p.querySelectorAll('[data-sv]').forEach(b=>b.onclick=async()=>{const tr=b.closest('tr'),g=f=>tr.querySelector(`[data-f="${f}"]`);const o={tipo:g('tipo').value,nome:g('nome').value.trim(),preco:parseFloat(g('preco').value||'0'),creditos:parseInt(g('creditos').value||'0',10),beneficios:g('beneficios').value.trim()||null,destaque:g('destaque').checked,ativo:g('ativo').checked};
+  if(o.nome.length<2)return toast('Dê um nome ao plano');if(!(o.preco>=0))return toast('Preço inválido');if(tr.dataset.id)o.id=tr.dataset.id;else o.ordem=(l.length+1)*10;try{await api.salvaPlano(o);toast('Plano salvo');render()}catch(e){toast(e.message)}});
+ p.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{const id=b.closest('tr').dataset.id;try{await api.apagaPlano(id);toast('Plano apagado');render()}catch(e){toast(e.message)}})}
+
+// Denúncias
+async function tDen(p){const l=await api.denuncias();
+ p.innerHTML=`<div class="bar"><select id="dF"><option value="abertas">Abertas</option><option value="todas">Todas</option></select></div><div class="scroll"><table><thead><tr><th>Data</th><th>Motivo</th><th>Anúncio</th><th>Autor do anúncio</th><th>Detalhe</th><th></th></tr></thead><tbody id="dT"></tbody></table></div>`;
+ const draw=()=>{const f=p.querySelector('#dF').value,x=l.filter(d=>f==='todas'||!d.resolvida);
+  p.querySelector('#dT').innerHTML=x.length?x.map(d=>`<tr><td>${dt(d.criado)}</td><td><span class="tag ${d.motivo==='menor_de_idade'?'t-banido':'t-em_analise'}">${MOT[d.motivo]||esc(d.motivo)}</span></td><td>${esc(d.anuncio)}</td><td>${esc(d.autor)}</td><td class="m">${esc(d.detalhe||'—')}</td><td style="white-space:nowrap">${d.resolvida?'<span class="tag t-aprovado">Resolvida</span>':`<button class="btn gh sm" data-p="${esc(d.autorId||'')}">Ver autor</button> ${d.anuncioId?`<button class="btn gh sm" data-f="${esc(d.anuncioId)}">Fechar anúncio</button> `:''}<button class="btn sm" data-r="${d.id}">Resolver</button>`}</td></tr>`).join(''):'<tr><td colspan="6" class="vazio">Nenhuma denúncia aberta.</td></tr>';
+  p.querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{try{await api.resolver(+b.dataset.r);toast('Denúncia resolvida');refresh()}catch(e){toast(e.message)}});
+  p.querySelectorAll('[data-f]').forEach(b=>b.onclick=async()=>{try{await api.fecharAnuncio(b.dataset.f);toast('Anúncio fechado')}catch(e){toast(e.message)}});
+  p.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const u=USERS.find(u=>u.id===b.dataset.p);if(u)perfil(u);else toast('Usuário não encontrado')})};
+ p.querySelector('#dF').onchange=draw;draw()}
+
+// ---------- login ----------
+async function entrar(){if(DEMO){$('#demoAviso').classList.remove('hide');$('#vApp').classList.remove('hide');refresh();return}
+ const {data}=await sb.auth.getUser();const u=data.user;if(!u){$('#vLogin').classList.remove('hide');$('#vApp').classList.add('hide');$('#bSair').classList.add('hide');return}
+ const {data:p}=await sb.from('profiles').select('papel').eq('id',u.id).single();
+ if(!p||p.papel!=='admin'){$('#vLogin').classList.remove('hide');$('#lEr').textContent='Essa conta não é de administrador.';await sb.auth.signOut();return}
+ $('#vLogin').classList.add('hide');$('#vApp').classList.remove('hide');$('#bSair').classList.remove('hide');refresh()}
+$('#lEnt').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('#lEm').value.trim(),password:$('#lSe').value});if(error)return $('#lEr').textContent='Não deu certo: '+error.message;$('#lEr').textContent='';entrar()};
+$('#bSair').onclick=async()=>{await sb.auth.signOut();location.reload()};
+entrar();
+}
+</script>
+</body>
+</html>

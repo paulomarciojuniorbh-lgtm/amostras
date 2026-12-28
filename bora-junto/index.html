@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bora Junto · companhia para o seu rolê</title>
+<meta name="description" content="Marketplace reverso de companhia para atividades: publique o rolê (futebol, teatro, show, trilha) e receba propostas de pessoas verificadas. Encontros de amizade, em locais públicos.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0d0d10;--card:#16161c;--ln:#272732;--ac:#f97316;--ach:#fb8b3c;--gold:#f59e0b;--tx:#f4f4f5;--mu:#a1a1aa;--ok:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--ach)}
+.hide{display:none!important}
+header{position:sticky;top:0;z-index:20;background:rgba(13,13,16,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
+.hd{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-weight:900;letter-spacing:.5px;font-size:20px;display:flex;align-items:center;gap:8px}
+.logo b{color:var(--ac)}
+.logo small{font-size:11px;font-weight:700;color:var(--mu);border:1px solid var(--ln);border-radius:6px;padding:1px 6px}
+.sp{flex:1}
+.btn{border:none;border-radius:10px;padding:9px 16px;font-weight:700;background:var(--ac);color:#fff;min-height:40px}
+.btn:hover{background:var(--ach)}
+.btn.gh{background:transparent;border:1px solid var(--ln);color:var(--tx)}
+.btn.gh:hover{border-color:var(--mu)}
+.btn.sm{padding:6px 12px;min-height:34px;font-size:13px}
+.cred{border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:3px}
+.tabs button{border:none;background:transparent;color:var(--mu);border-radius:9px;padding:7px 12px;font-weight:700;font-size:13px}
+.tabs button.on{background:#24242e;color:var(--tx)}
+main{max-width:1240px;margin:0 auto;padding:16px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:center;background:linear-gradient(120deg,#1d1410,#16161c 60%);border:1px solid var(--ln);border-radius:18px;padding:22px;margin-bottom:16px}
+.hero h1{font-size:34px;line-height:1.08;margin:0 0 8px}
+.hero h1 em{font-style:normal;color:var(--ac)}
+.hero p{color:var(--mu);margin:0 0 14px;max-width:60ch}
+.steps{display:grid;gap:8px}
+.step{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.03);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;font-size:14px}
+.step i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:var(--ac);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero h1{font-size:28px}}
+@media(max-width:600px){.hd{gap:8px;padding:8px 12px}.logo{font-size:18px}.tabs{order:9;width:100%}.tabs button{flex:1}.sp{display:none}.cred{margin-left:auto}.hero{padding:16px}.hero h1{font-size:24px}.hero p{font-size:14px}.steps{display:none}}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pill{flex:none;border:1px solid var(--ln);background:var(--card);color:var(--mu);border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.pill.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.pill svg{width:16px;height:16px}
+.filt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filt select,.filt input{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:9px 12px;min-height:42px;font-size:16px}
+.demo{background:#2a1d08;border:1px solid #5a3d0a;color:#fcd34d;border-radius:12px;padding:9px 14px;font-size:13px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.card.vip{border-color:rgba(245,158,11,.55);box-shadow:0 0 0 1px rgba(245,158,11,.2)}
+.cap{height:118px;position:relative;display:flex;align-items:flex-end;padding:10px 12px}
+.cap svg.big{position:absolute;right:12px;top:12px;width:64px;height:64px;opacity:.28}
+.cap .cat{font-size:12px;font-weight:700;background:rgba(0,0,0,.45);border-radius:999px;padding:3px 10px}
+.bdg{position:absolute;top:10px;left:10px;display:flex;gap:6px}
+.b{font-size:11px;font-weight:800;border-radius:6px;padding:2px 8px;letter-spacing:.3px}
+.b.vip{background:var(--gold);color:#1a1000}
+.b.urg{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.b.hoje{background:var(--bad);color:#fff}
+.cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.val{font-size:22px;font-weight:900;color:var(--tx)}
+.val small{font-size:12px;color:var(--mu);font-weight:600}
+.tit{font-weight:700;font-size:16px;line-height:1.3}
+.loc{color:var(--mu);font-size:13px;display:flex;gap:6px;align-items:center}
+.loc svg{width:14px;height:14px;flex:none}
+.res{color:#d4d4d8;font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.au{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mu);margin-top:auto;padding-top:6px}
+.st{color:var(--gold);letter-spacing:1px}
+.den{background:none;border:none;color:var(--mu);font-size:12px;text-decoration:underline;padding:4px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.vazio{text-align:center;color:var(--mu);padding:40px 10px;grid-column:1/-1}
+.sec{font-size:20px;margin:6px 0 12px}
+.lst{display:grid;gap:10px}
+.row{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.row .grow{flex:1;min-width:200px}
+.row .m{color:var(--mu);font-size:13px}
+.tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px}
+.tag.pendente{background:#3a2a0a;color:#fcd34d}.tag.aprovada{background:#0f3a1e;color:#86efac}.tag.recusada{background:#3a1010;color:#fca5a5}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
+.md{background:var(--card);border:1px solid var(--ln);border-radius:18px;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:18px}
+.md h2{margin:0 0 6px;font-size:22px}
+.md p{color:var(--mu);margin:6px 0}
+.fld{display:grid;gap:4px;margin:10px 0}
+.fld label{font-size:13px;font-weight:600;color:#d4d4d8}
+.fld input,.fld select,.fld textarea{background:#0f0f14;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
+.fld textarea{min-height:96px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:#fca5a5;font-size:13px;min-height:18px}
+.ok{color:#86efac}
+.mbt{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#d4d4d8;margin:8px 0}
+.chk input{width:20px;height:20px;flex:none;margin-top:2px}
+.regras{background:#0f0f14;border:1px solid var(--ln);border-radius:12px;padding:10px 14px;font-size:14px;color:#d4d4d8}
+.regras li{margin:4px 0}
+.chat{display:flex;flex-direction:column;height:min(70vh,560px)}
+.msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px 2px}
+.msg{max-width:78%;padding:8px 12px;border-radius:14px;background:#24242e;font-size:14px;overflow-wrap:anywhere}
+.msg.eu{align-self:flex-end;background:#7c3a10}
+.dica{font-size:12px;color:#fcd34d;background:#2a1d08;border-radius:10px;padding:6px 10px}
+.send{display:flex;gap:8px;margin-top:8px}
+.send input{flex:1;background:#0f0f14;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;font-size:16px}
+.vbar{max-width:1240px;margin:10px auto 0;padding:10px 14px;border-radius:12px;background:#1d1a10;border:1px solid #5a4a12;color:#fde68a;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vbar.bad{background:#2a1010;border-color:#5a1a1a;color:#fecaca}.vbar.ok{background:#0f2a18;border-color:#14532d;color:#bbf7d0}
+.vbar .btn{margin-left:auto}
+@media(max-width:1270px){.vbar{margin:10px 16px 0}}
+.planos{display:grid;gap:10px}.plano{border:1px solid var(--ln);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}.plano.top{border-color:var(--gold)}.plano .pr{font-size:20px;font-weight:900;margin-left:auto;white-space:nowrap}
+.prev{display:flex;gap:10px;margin-top:6px}.prev img{width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--ln)}
+footer{max-width:1240px;margin:20px auto;padding:16px;color:var(--mu);font-size:13px;border-top:1px solid var(--ln);display:flex;gap:14px;flex-wrap:wrap}
+footer button{background:none;border:none;color:var(--mu);text-decoration:underline;padding:0}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#24242e;border:1px solid var(--ln);border-radius:12px;padding:10px 16px;z-index:60;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%}
+#toast.on{opacity:1}
+:focus-visible{outline:2px solid var(--ach);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <div class="logo">BORA <b>JUNTO</b> <small>18+</small></div>
+  <div class="tabs" role="tablist"><button id="tMural" class="on">Mural</button><button id="tMinhas">Minhas propostas e chats</button></div>
+  <div class="sp"></div>
+  <button class="cred" id="cred" style="background:none">— créditos</button>
+  <button class="btn gh sm" id="bLogin">Entrar</button>
+  <button class="btn" id="bPub">Publicar pedido</button>
+</div></header>
+
+<div id="vbar" class="vbar hide"></div>
+<main>
+<section id="vMural">
+  <div class="hero">
+    <div><h1>Sem companhia para o rolê? <em>Publique e receba propostas.</em></h1>
+      <p>Quer ir ao jogo, ao teatro, a um show ou a uma trilha e não tem com quem? Você publica o pedido, quem curte a mesma coisa aceita ou manda uma contraproposta, e o chat só abre depois que você aprova.</p>
+      <button class="btn" id="bPub2">Publicar meu pedido</button></div>
+    <div class="steps">
+      <div class="step"><i>1</i>Você descreve o rolê, o lugar público e o valor que oferece</div>
+      <div class="step"><i>2</i>Pessoas aceitam ou mandam contraproposta</div>
+      <div class="step"><i>3</i>Você aprova uma e o chat privado é liberado</div>
+    </div>
+  </div>
+  <div id="demoAviso" class="demo hide">Modo demonstração: os pedidos são exemplos e nada é salvo. Preencha SUPABASE_URL e SUPABASE_ANON_KEY no código para ativar o banco real.</div>
+  <div class="pills" id="pills"></div>
+  <div class="filt">
+    <select id="fCid" aria-label="Cidade"><option value="">Todas as cidades</option></select>
+    <select id="fOrc" aria-label="Valor mínimo"><option value="0">Qualquer valor</option><option value="1">Com cachê</option><option value="100">A partir de R$ 100</option><option value="200">A partir de R$ 200</option><option value="400">A partir de R$ 400</option></select>
+    <select id="fUrg" aria-label="Urgência"><option value="">Qualquer data</option><option value="hoje">Para hoje</option><option value="fim_de_semana">Este fim de semana</option><option value="a_combinar">A combinar</option></select>
+    <input id="fBusca" placeholder="Buscar: Mineirão, stand-up, trilha..." aria-label="Buscar">
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="vMinhas" class="hide">
+  <h2 class="sec">Pedidos que eu publiquei</h2><div class="lst" id="lMeus"></div>
+  <h2 class="sec" style="margin-top:22px">Propostas que eu enviei</h2><div class="lst" id="lEnv"></div>
+</section>
+</main>
+
+<footer>
+  <span>Bora Junto é uma plataforma de anúncios de companhia para atividades sociais, apenas amizade e em locais públicos. Não intermedia pagamentos entre usuários.</span>
+  <button id="bTermos">Termos de uso e privacidade (LGPD)</button>
+  <button id="bSeg">Dicas de segurança</button>
+  <a id="lAdm" class="hide" href="admin.html" style="color:var(--mu)">Administração (demo)</a>
+</footer>
+
+<div id="ov" class="ov hide"><div class="md" id="md" role="dialog" aria-modal="true"></div></div>
+<div id="toast"></div>
+
+<script>
+{
+// ===================== CONFIGURAÇÃO =====================
+// Cole aqui os dados do seu projeto (Supabase > Project Settings > API)
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+// ========================================================
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
+
+const ICO={
+ todas:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+ esporte:'<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/>',
+ teatro:'<path d="M4 4h16v6a8 8 0 0 1-16 0z"/><path d="M8 9h.01M16 9h.01M8.5 13a4 4 0 0 0 7 0"/>',
+ shows:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+ gastronomia:'<path d="M7 3v8a2 2 0 0 0 4 0V3M9 13v8M17 3c-2 0-3 3-3 6s1 4 3 4v8"/>',
+ passeios:'<path d="M3 20l6-10 4 6 3-4 5 8z"/><circle cx="17" cy="6" r="2"/>',
+ museus:'<path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>',
+ jogos:'<rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 11v4M6 13h4M16 12h.01M18 14h.01"/>',
+ treino:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',
+ idiomas:'<path d="M4 5h16v11H9l-5 4z"/><path d="M9 9h6M9 12h4"/>',
+ networking:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0M10 20a6 6 0 0 1 12 0"/>',
+ pin:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'};
+const svg=(k,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]||''}</svg>`;
+let CATS=[['todas','Todas'],['esporte','Futebol e esportes'],['teatro','Teatro e cinema'],['shows','Shows e festas'],['gastronomia','Gastronomia'],['passeios','Passeios e trilhas'],['museus','Museus e exposições'],['jogos','Jogos e games'],['treino','Academia e corrida'],['idiomas','Idiomas e estudos'],['networking','Eventos e networking']];
+let CATN=Object.fromEntries(CATS),ICONE={};let PLANOS=[{tipo:'assinatura',nome:'VIP Mensal',preco:29.9,creditos:60,beneficios:'Selo VIP no perfil · 60 créditos por mês · 2 destaques grátis',destaque:true},{tipo:'pacote',nome:'Pacote 30 créditos',preco:14.9,creditos:30,beneficios:'Para enviar propostas e destacar pedidos'},{tipo:'pacote',nome:'Pacote 100 créditos',preco:39.9,creditos:100,beneficios:'Melhor custo por crédito'}];
+const icoDe=slug=>ICONE[slug]||(ICO[slug]?slug:'todas');
+const CAPA={esporte:'#14532d,#065f46',teatro:'#4c1d95,#7c2d12',shows:'#831843,#4c1d95',gastronomia:'#7c2d12,#78350f',passeios:'#14532d,#1e3a8a',museus:'#3f3f46,#1e293b',jogos:'#1e3a8a,#312e81',treino:'#7f1d1d,#1f2937',idiomas:'#0c4a6e,#134e4a',networking:'#1e293b,#0f766e'};
+const FAIXA={sem_cache:'Só a companhia','50-100':'R$ 50 – 100','100-200':'R$ 100 – 200','200-400':'R$ 200 – 400','400+':'R$ 400+'};
+const FAIXA_MIN={sem_cache:0,'50-100':50,'100-200':100,'200-400':200,'400+':400};
+const URG={hoje:'Para hoje',fim_de_semana:'Este fim de semana',a_combinar:'A combinar'};
+const CIDADES=['Belo Horizonte','São Luís','São Paulo','Rio de Janeiro','Brasília','Salvador','Curitiba','Recife','Fortaleza','Porto Alegre'];
+
+// ---------- validação (igual ao banco) ----------
+const RE_CONTATO=/(\d[\d\s.\-()]{7,}\d)|([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})|(@[a-z0-9_.]{2,})|(whats|\bzap\b|wpp|telegram|t\.me|wa\.me|\binsta(gram)?\b|tiktok|facebook|\bface\b|onlyfans|privacy)/i;
+const RE_PROIBIDO=/(sexo|sexual|transar|nudes?|pelad|safad|tes[aã]o|fetiche|massagem|motel|programa\b|acompanhante|garota de|\bgp\b|namor|beij|[ií]ntim|sensual|er[oó]tic|pernoite|dormir junto|ficar comigo)/i;
+function checa(...txts){for(const t of txts){if(RE_CONTATO.test(t||''))return'Não coloque telefone, WhatsApp, e-mail ou @ de redes sociais. O contato é liberado pelo chat depois do match.';if(RE_PROIBIDO.test(t||''))return'O Bora Junto é só para companhia de amizade em atividades. Pedidos românticos ou de cunho sexual não são permitidos.'}return''}
+
+// ---------- dados demo ----------
+const DEMO=[
+ {categoria:'esporte',titulo:'Companhia para o clássico no Mineirão',descricao:'Tenho dois ingressos para domingo e meu amigo desistiu. Procuro alguém que goste de futebol para ir comigo, torcer e comer um tropeiro no intervalo. Ingresso por minha conta.',cidade:'Belo Horizonte',local_publico:'Mineirão, portão 3',faixa:'sem_cache',urgencia:'fim_de_semana',apelido:'TorcedorBH',nota:4.9,destaque:1},
+ {categoria:'teatro',titulo:'Peça de comédia no Teatro Arthur Azevedo',descricao:'Quero assistir à nova comédia em cartaz, mas não gosto de ir sozinha. Procuro companhia simpática para a sessão de sábado e um café depois.',cidade:'São Luís',local_publico:'Teatro Arthur Azevedo',faixa:'50-100',urgencia:'fim_de_semana',apelido:'Lu.SLZ',nota:5.0,destaque:1},
+ {categoria:'shows',titulo:'Show de rock no Allianz, preciso de parceiro de pista',descricao:'Vou ao show e ninguém da minha turma curte a banda. Procuro alguém animado para curtir a pista e cantar junto. Divido o Uber na volta.',cidade:'São Paulo',local_publico:'Allianz Parque',faixa:'100-200',urgencia:'a_combinar',apelido:'RockSP',nota:4.7},
+ {categoria:'passeios',titulo:'Trilha da Pedra Bonita no domingo cedo',descricao:'Quero fazer a trilha e ver o nascer do sol, mas não quero ir sozinho por segurança. Procuro alguém com algum preparo físico para subir comigo.',cidade:'Rio de Janeiro',local_publico:'Parque Nacional da Tijuca',faixa:'50-100',urgencia:'fim_de_semana',apelido:'TrilheiroRJ',nota:4.8},
+ {categoria:'gastronomia',titulo:'Festival gastronômico na Praça da Liberdade',descricao:'Vou provar as barraquinhas do festival e queria companhia para dividir os pratos e conversar. Procuro alguém que curta comer bem.',cidade:'Belo Horizonte',local_publico:'Praça da Liberdade',faixa:'sem_cache',urgencia:'hoje',apelido:'ComilãoBH',nota:4.6},
+ {categoria:'museus',titulo:'Visita guiada ao Museu do Amanhã',descricao:'Sou de fora e estou passando uns dias no Rio. Queria alguém que conheça a cidade para visitar o museu e me indicar outros passeios no Centro.',cidade:'Rio de Janeiro',local_publico:'Museu do Amanhã',faixa:'100-200',urgencia:'hoje',apelido:'Viajante22',nota:5.0},
+ {categoria:'jogos',titulo:'Parceiro para noite de jogos de tabuleiro',descricao:'Vai ter evento aberto de board games no café e preciso de uma dupla para os jogos cooperativos. Iniciante é bem-vindo, eu explico as regras.',cidade:'Curitiba',local_publico:'Café Ludoteca, Centro',faixa:'sem_cache',urgencia:'a_combinar',apelido:'MeepleCWB',nota:4.9},
+ {categoria:'treino',titulo:'Companhia para correr 5 km na Beira-Mar',descricao:'Estou voltando a correr e me motivo mais com alguém do lado. Procuro companhia para treinos de 5 km às 6h, três vezes por semana.',cidade:'Fortaleza',local_publico:'Calçadão da Beira-Mar',faixa:'200-400',urgencia:'a_combinar',apelido:'CorreFOR',nota:4.5},
+ {categoria:'idiomas',titulo:'Conversação em inglês num café',descricao:'Tenho uma entrevista em inglês em duas semanas e quero praticar conversação. Procuro alguém fluente para encontros de 1 hora em café movimentado.',cidade:'São Paulo',local_publico:'Café na Av. Paulista',faixa:'100-200',urgencia:'a_combinar',apelido:'Dev_SP',nota:4.8,destaque:1},
+ {categoria:'networking',titulo:'Ir junto numa feira de tecnologia',descricao:'Vou a uma feira de tecnologia e queria companhia de alguém da área para circular pelos estandes e trocar ideias. Credencial por minha conta.',cidade:'Recife',local_publico:'Centro de Convenções',faixa:'sem_cache',urgencia:'fim_de_semana',apelido:'TechRecife',nota:4.7},
+ {categoria:'shows',titulo:'Bumba meu boi no São João, quero companhia',descricao:'Quero conhecer os arraiais e as apresentações de boi, mas cheguei há pouco na cidade. Procuro alguém local para ir comigo e me mostrar as melhores atrações.',cidade:'São Luís',local_publico:'Arraial da Lagoa da Jansen',faixa:'200-400',urgencia:'a_combinar',apelido:'NovoNaIlha',nota:4.9}
+].map((a,i)=>({...a,id:'demo'+i,valor_min:FAIXA_MIN[a.faixa],autor:'outro'+i,destaque_ate:a.destaque?new Date(Date.now()+864e5).toISOString():null,created_at:new Date(Date.now()-i*36e5).toISOString(),status:'aberto'}));
+
+// ---------- estado ----------
+const sb=(SUPABASE_URL&&SUPABASE_ANON_KEY&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+const DEMO_MODE=!sb;
+const st={cat:'todas',anuncios:[],user:null,perfil:null,minhas:{meus:[],env:[]},chatSub:null};
+const demo={cred:20,meus:[],env:[],msgs:{}};
+
+// ---------- modal ----------
+function abrir(html,onReady){$('#md').innerHTML=html;$('#ov').classList.remove('hide');document.body.style.overflow='hidden';if(onReady)onReady($('#md'));const f=$('#md').querySelector('input,select,textarea,button');if(f)f.focus()}
+function fechar(){$('#ov').classList.add('hide');document.body.style.overflow='';if(st.chatSub){try{sb.removeChannel(st.chatSub)}catch(e){}st.chatSub=null}}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov'&&!$('#md').dataset.trava)fechar()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').classList.contains('hide')&&!$('#md').dataset.trava)fechar()});
+
+// ---------- 18+ e regras ----------
+function portao(){if(LS.get('bj_ok18',false))return;$('#md').dataset.trava='1';
+ abrir(`<h2>Bem-vindo ao Bora Junto</h2><p>Antes de entrar, confirme:</p>
+ <ul class="regras"><li>Aqui é só <b>companhia de amizade</b> para atividades: jogo, teatro, show, trilha, estudo.</li><li>Todos os encontros acontecem em <b>locais públicos</b>.</li><li>Pedidos românticos ou de cunho sexual são proibidos e levam ao banimento.</li><li>A plataforma não intermedia pagamentos entre usuários.</li></ul>
+ <label class="chk"><input type="checkbox" id="c18"> Tenho 18 anos ou mais.</label>
+ <label class="chk"><input type="checkbox" id="cReg"> Li e aceito os <a href="#" id="lnT">Termos de uso e a Política de Privacidade</a>.</label>
+ <div class="err" id="e18"></div>
+ <div class="mbt"><a class="btn gh" href="https://www.google.com" rel="noopener">Sair</a><button class="btn" id="ok18">Entrar</button></div>`,m=>{
+  m.querySelector('#lnT').onclick=e=>{e.preventDefault();delete $('#md').dataset.trava;termos(true)};
+  m.querySelector('#ok18').onclick=()=>{if(!m.querySelector('#c18').checked||!m.querySelector('#cReg').checked){m.querySelector('#e18').textContent='Marque as duas opções para continuar.';return}LS.set('bj_ok18',true);delete $('#md').dataset.trava;fechar()}})}
+function termos(voltar){abrir(`<h2>Termos de uso e privacidade</h2>
+ <p><b>O que somos.</b> O Bora Junto é exclusivamente uma plataforma de anúncios onde adultos publicam pedidos de companhia para atividades sociais, culturais e esportivas. Não somos agência, não contratamos, não indicamos nem supervisionamos usuários.</p>
+ <p><b>O que é proibido.</b> Pedidos ou propostas de natureza romântica, sexual ou íntima; encontros em locais privados; menores de 18 anos; compartilhar contatos fora do chat; golpes, cobrança antecipada ou qualquer atividade ilegal. Violações levam à remoção e ao banimento, e podemos comunicar autoridades.</p>
+ <p><b>Pagamentos.</b> Valores combinados entre usuários são de responsabilidade deles. A plataforma não processa, não intermedia e não cobra comissão sobre esses valores. Nossa receita vem só de créditos internos (destaque, propostas) e da assinatura VIP.</p>
+ <p><b>Privacidade (LGPD).</b> Coletamos e-mail, apelido, cidade, anúncios, propostas e mensagens para operar o serviço e para segurança (art. 7º, V e IX, da LGPD). Não vendemos dados. Você pode pedir acesso, correção ou exclusão da sua conta pelo e-mail de contato do responsável. Mensagens denunciadas podem ser analisadas pela moderação.</p>
+ <p><b>Segurança.</b> Encontre-se só em locais públicos e movimentados, avise alguém de confiança e nunca envie dinheiro adiantado.</p>
+ <div class="mbt"><button class="btn" id="okT">${voltar?'Voltar':'Fechar'}</button></div>`,m=>m.querySelector('#okT').onclick=()=>{fechar();if(voltar)portao()})}
+function seguranca(){abrir(`<h2>Dicas de segurança</h2><ul class="regras"><li>Marque sempre em local público e movimentado.</li><li>Avise um amigo ou familiar onde vai e com quem.</li><li>Vá e volte por conta própria.</li><li>Nunca pague nem envie dinheiro adiantado.</li><li>Se algo parecer estranho, encerre o encontro e use o botão Denunciar.</li></ul><div class="mbt"><button class="btn" id="okS">Entendi</button></div>`,m=>m.querySelector('#okS').onclick=fechar)}
+$('#bTermos').onclick=()=>termos(false);$('#bSeg').onclick=seguranca;
+
+// ---------- auth ----------
+async function carregaUser(){if(DEMO_MODE){st.user=LS.get('bj_demo_user',null);st.perfil=st.user?{apelido:st.user.apelido,creditos:demo.cred,verificado:st.user.verificado||'pendente',banido:false}:null}
+ else{const {data}=await sb.auth.getUser();st.user=data.user||null;if(st.user){const {data:p}=await sb.from('profiles').select('apelido,creditos,cidade,nota,verificado,banido').eq('id',st.user.id).single();st.perfil=p;if(p&&p.verificado==='recusado'){const {data:v}=await sb.from('verificacoes').select('motivo').eq('usuario',st.user.id).maybeSingle();st.perfil.motivo=v?.motivo}}else st.perfil=null}
+ vbar()
+ $('#cred').textContent=st.perfil?`${st.perfil.creditos} créditos`:'— créditos';$('#bLogin').textContent=st.user?(st.perfil?.apelido||'Conta')+' · Sair':'Entrar'}
+function login(depois){abrir(`<h2>Entrar ou criar conta</h2><p>Conta nova ganha 20 créditos. Depois do cadastro, você verifica sua idade (documento + selfie).</p>
+ <div class="fld"><label for="lEm">E-mail</label><input id="lEm" type="email" autocomplete="email"></div>
+ <div class="fld"><label for="lSe">Senha</label><input id="lSe" type="password" autocomplete="current-password" minlength="6"></div>
+ <div class="fld"><label for="lAp">Apelido (só para conta nova)</label><input id="lAp" maxlength="24" placeholder="Ex.: TorcedorBH"></div>
+ <div class="err" id="lEr"></div>
+ <div class="mbt"><button class="btn gh" id="lCad">Criar conta</button><button class="btn" id="lEnt">Entrar</button></div>`,m=>{
+  const er=m.querySelector('#lEr');const v=()=>({email:m.querySelector('#lEm').value.trim(),senha:m.querySelector('#lSe').value,ap:m.querySelector('#lAp').value.trim()});
+  const fim=async()=>{await carregaUser();fechar();toast('Pronto, você entrou!');if(depois)depois();else if(st.perfil&&st.perfil.verificado==='pendente')setTimeout(verificar,300)};
+  m.querySelector('#lEnt').onclick=async()=>{const x=v();if(!x.email||x.senha.length<6){er.textContent='Informe e-mail e senha (mínimo 6 caracteres).';return}
+   if(DEMO_MODE){LS.set('bj_demo_user',{id:'eu',apelido:x.ap||x.email.split('@')[0].slice(0,20),verificado:'pendente'});return fim()}
+   const {error}=await sb.auth.signInWithPassword({email:x.email,password:x.senha});if(error){er.textContent='Não deu certo: '+error.message;return}fim()};
+  m.querySelector('#lCad').onclick=async()=>{const x=v();if(!x.email||x.senha.length<6){er.textContent='Informe e-mail e senha (mínimo 6 caracteres).';return}if(x.ap&&checa(x.ap)){er.textContent='Apelido não pode ter contato ou conteúdo proibido.';return}
+   if(DEMO_MODE){LS.set('bj_demo_user',{id:'eu',apelido:x.ap||x.email.split('@')[0].slice(0,20),verificado:'pendente'});return fim()}
+   const {data,error}=await sb.auth.signUp({email:x.email,password:x.senha,options:{data:{apelido:x.ap}}});if(error){er.textContent='Não deu certo: '+error.message;return}
+   if(!data.session){er.className='err ok';er.textContent='Conta criada! Confirme pelo link que enviamos ao seu e-mail e depois entre.';return}fim()}})}
+$('#bLogin').onclick=async()=>{if(st.user){if(DEMO_MODE)LS.set('bj_demo_user',null);else await sb.auth.signOut();await carregaUser();toast('Você saiu.');render()}else login()};
+const precisaLogin=fn=>()=>st.user?fn():login(fn);
+const precisaVerif=fn=>()=>{if(!st.user)return login(()=>precisaVerif(fn)());const v=st.perfil?.verificado;if(st.perfil?.banido)return toast('Sua conta está suspensa.');if(v==='aprovado')return fn();if(v==='em_analise')return toast('Sua verificação está em análise. Assim que for aprovada você poderá usar.');verificar()};
+function vbar(){const b=$('#vbar');const p=st.perfil;if(!st.user||!p||p.verificado==='aprovado'&&!p.banido){b.className='vbar hide';return}
+ if(p.banido){b.className='vbar bad';b.textContent='Sua conta está suspensa por violar os termos de uso.';return}
+ const v=p.verificado;b.className='vbar'+(v==='recusado'?' bad':'');
+ b.innerHTML=v==='em_analise'?'<span>Recebemos seus documentos. A verificação de idade está em análise, normalmente leva até 24 horas.</span>':v==='recusado'?`<span>Sua verificação foi recusada${p.motivo?': '+esc(p.motivo):''}. Envie novamente.</span><button class="btn sm" id="vbB">Enviar de novo</button>`:'<span>Para publicar pedidos e enviar propostas, verifique sua idade. É rápido: data de nascimento, foto do documento e uma selfie.</span><button class="btn sm" id="vbB">Verificar agora</button>';
+ const bb=$('#vbB');if(bb)bb.onclick=verificar}
+function idade(d){const n=new Date(d+'T12:00:00'),h=new Date();let a=h.getFullYear()-n.getFullYear();if(h.getMonth()<n.getMonth()||(h.getMonth()===n.getMonth()&&h.getDate()<n.getDate()))a--;return a}
+function verificar(){abrir(`<h2>Verificação de idade</h2><p>Todo mundo no Bora Junto passa por essa verificação. Seus documentos ficam guardados em área privada e só a moderação vê.</p>
+ <div class="fld"><label for="vNa">Data de nascimento</label><input id="vNa" type="date" max="${new Date().toISOString().slice(0,10)}"></div>
+ <div class="fld"><label for="vDoc">Foto do documento com foto (RG ou CNH, frente)</label><input id="vDoc" type="file" accept="image/*"></div>
+ <div class="fld"><label for="vSel">Selfie segurando o documento ao lado do rosto</label><input id="vSel" type="file" accept="image/*" capture="user"></div>
+ <div class="prev" id="vPrev"></div>
+ <label class="chk"><input type="checkbox" id="vOk"> Autorizo o uso desses dados apenas para verificar minha idade e identidade, conforme a LGPD.</label>
+ <div class="err" id="vEr"></div>
+ <div class="mbt"><button class="btn gh" id="vCan">Depois</button><button class="btn" id="vEnv">Enviar para análise</button></div>`,m=>{
+  const prev=()=>{const pv=m.querySelector('#vPrev');pv.innerHTML='';['#vDoc','#vSel'].forEach(id=>{const f=m.querySelector(id).files[0];if(f){const i=document.createElement('img');i.alt='';i.src=URL.createObjectURL(f);pv.appendChild(i)}})};
+  m.querySelector('#vDoc').onchange=prev;m.querySelector('#vSel').onchange=prev;m.querySelector('#vCan').onclick=fechar;
+  m.querySelector('#vEnv').onclick=async()=>{const er=m.querySelector('#vEr');const na=m.querySelector('#vNa').value,doc=m.querySelector('#vDoc').files[0],sel=m.querySelector('#vSel').files[0];
+   if(!na)return er.textContent='Informe sua data de nascimento.';const id=idade(na);if(id<18)return er.textContent='O Bora Junto é só para maiores de 18 anos.';if(id>110)return er.textContent='Confira a data de nascimento.';
+   if(!doc||!sel)return er.textContent='Envie a foto do documento e a selfie.';if(doc.size>8e6||sel.size>8e6)return er.textContent='Cada foto pode ter no máximo 8 MB.';
+   if(!m.querySelector('#vOk').checked)return er.textContent='Marque a autorização para continuar.';
+   const bt=m.querySelector('#vEnv');bt.disabled=true;bt.textContent='Enviando...';
+   if(DEMO_MODE){const u=LS.get('bj_demo_user',{});u.verificado='em_analise';LS.set('bj_demo_user',u);setTimeout(async()=>{const u2=LS.get('bj_demo_user',null);if(u2){u2.verificado='aprovado';LS.set('bj_demo_user',u2);await carregaUser();toast('Sua idade foi verificada! Agora você pode publicar e enviar propostas.')}},4000)}
+   else{const uid=st.user.id,ext=f=>(f.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'jpg';const t=Date.now();const pd=`${uid}/doc-${t}.${ext(doc)}`,ps=`${uid}/selfie-${t}.${ext(sel)}`;
+    const u1=await sb.storage.from('verificacoes').upload(pd,doc,{upsert:true});const u2=await sb.storage.from('verificacoes').upload(ps,sel,{upsert:true});
+    if(u1.error||u2.error){bt.disabled=false;bt.textContent='Enviar para análise';return er.textContent='Não foi possível enviar as fotos. Tente de novo.'}
+    const {error}=await sb.rpc('enviar_verificacao',{p_nascimento:na,p_doc:pd,p_selfie:ps});if(error){bt.disabled=false;bt.textContent='Enviar para análise';return er.textContent=error.message}}
+   fechar();await carregaUser();toast('Documentos enviados! A análise leva até 24 horas.')}})}
+function planos(){abrir(`<h2>Créditos e VIP</h2><p>Você tem <b>${st.perfil?st.perfil.creditos:0} créditos</b>. Aceitar um pedido custa 1, contraproposta custa 2 e destacar por 24 horas custa 10.</p>
+ <div class="planos">${PLANOS.map(p=>`<div class="plano ${p.destaque?'top':''}"><div><b>${esc(p.nome)}</b>${p.tipo==='assinatura'?' <span class="b vip">VIP</span>':''}<div class="m" style="color:var(--mu);font-size:13px">${esc(p.beneficios||'')}</div></div><div class="pr">R$ ${Number(p.preco).toFixed(2).replace('.',',')}${p.tipo==='assinatura'?'<small style="font-size:12px;color:var(--mu)">/mês</small>':''}</div><button class="btn sm" data-comprar="${esc(p.nome)}">${p.tipo==='assinatura'?'Assinar':'Comprar'}</button></div>`).join('')}</div>
+ <div class="mbt"><button class="btn gh" id="plF">Fechar</button></div>`,m=>{m.querySelector('#plF').onclick=fechar;m.querySelectorAll('[data-comprar]').forEach(b=>b.onclick=()=>toast('Pagamento em breve: aqui entra o checkout (Mercado Pago, Stripe ou Pix).'))})}
+$('#cred').onclick=planos;
+
+// ---------- dados ----------
+async function carregaAnuncios(){if(DEMO_MODE){st.anuncios=[...demo.meus,...DEMO];return}
+ const {data,error}=await sb.from('anuncios').select('*, profiles:autor(apelido,nota)').eq('status','aberto').order('destaque_ate',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).limit(200);
+ if(error){toast('Erro ao carregar pedidos');st.anuncios=[];return}st.anuncios=data.map(a=>({...a,apelido:a.profiles?.apelido,nota:a.profiles?.nota}))}
+const ehVip=a=>a.destaque_ate&&new Date(a.destaque_ate)>new Date();
+
+// ---------- mural ----------
+function pills(){$('#pills').innerHTML=CATS.map(([k,n])=>`<button class="pill ${st.cat===k?'on':''}" data-c="${esc(k)}">${svg(icoDe(k))}${esc(n)}</button>`).join('');$('#pills').querySelectorAll('.pill').forEach(b=>b.onclick=()=>{st.cat=b.dataset.c;pills();render()})}
+function estrelas(n){const r=Math.round(+n||5);return'★'.repeat(r)+'☆'.repeat(5-r)}
+function card(a){const vip=ehVip(a);const cap=CAPA[a.categoria]||CAPA[icoDe(a.categoria)]||'#27272a,#18181b';const meu=st.user&&(a.autor===st.user.id||a.autor==='eu');
+ return`<article class="card ${vip?'vip':''}"><div class="cap" style="background:linear-gradient(135deg,${cap})">${svg(icoDe(a.categoria),'big')}<div class="bdg">${vip?'<span class="b vip">DESTAQUE</span>':''}<span class="b ${a.urgencia==='hoje'?'hoje':'urg'}">${esc(URG[a.urgencia])}</span></div><span class="cat">${esc(CATN[a.categoria]||a.categoria)}</span></div>
+ <div class="cb"><div class="val">${esc(FAIXA[a.faixa])}${a.faixa!=='sem_cache'?' <small>de ajuda pela companhia</small>':''}</div>
+ <div class="tit">${esc(a.titulo)}</div>
+ <div class="loc">${svg('pin')}${esc(a.local_publico)} · ${esc(a.cidade)}</div>
+ <div class="res">${esc(a.descricao)}</div>
+ <div class="au"><span>${esc(a.apelido||'Anônimo')} <span class="st" aria-label="nota ${esc(a.nota)}">${estrelas(a.nota)}</span></span>${meu?'':`<button class="den" data-den="${esc(a.id)}">Denunciar</button>`}</div>
+ ${meu?`<div class="acts"><button class="btn gh sm" data-vip="${esc(a.id)}">Destacar (10 créditos)</button><button class="btn sm" data-ver="1">Ver propostas</button></div>`:`<div class="acts"><button class="btn sm" data-ac="${esc(a.id)}">Aceitar proposta</button><button class="btn gh sm" data-ct="${esc(a.id)}">Contraproposta</button></div>`}</div></article>`}
+function render(){const c=$('#fCid').value,o=+$('#fOrc').value,u=$('#fUrg').value,q=$('#fBusca').value.trim().toLowerCase();
+ const l=st.anuncios.filter(a=>(st.cat==='todas'||a.categoria===st.cat)&&(!c||a.cidade===c)&&(o===0||(o===1?a.valor_min>0:a.valor_min>=o))&&(!u||a.urgencia===u)&&(!q||(a.titulo+' '+a.descricao+' '+a.local_publico).toLowerCase().includes(q)))
+  .sort((a,b)=>(ehVip(b)-ehVip(a))||(new Date(b.created_at)-new Date(a.created_at)));
+ $('#grid').innerHTML=l.length?l.map(card).join(''):'<div class="vazio">Nenhum pedido com esses filtros ainda. Que tal publicar o seu?</div>';
+ const g=$('#grid');
+ g.querySelectorAll('[data-ac]').forEach(b=>b.onclick=precisaVerif(()=>proposta(b.dataset.ac,'aceite')));
+ g.querySelectorAll('[data-ct]').forEach(b=>b.onclick=precisaVerif(()=>proposta(b.dataset.ct,'contra')));
+ g.querySelectorAll('[data-den]').forEach(b=>b.onclick=precisaLogin(()=>denunciar(b.dataset.den)));
+ g.querySelectorAll('[data-vip]').forEach(b=>b.onclick=()=>destacar(b.dataset.vip));
+ g.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>aba('minhas'))}
+['fCid','fOrc','fUrg'].forEach(id=>$('#'+id).onchange=render);$('#fBusca').oninput=render;
+
+// ---------- publicar ----------
+function publicar(){const op=(o,sel)=>Object.entries(o).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
+ abrir(`<h2>Publicar pedido</h2><p>Seu apelido aparece no anúncio. Seus contatos ficam protegidos até você aprovar uma proposta.</p>
+ <div class="two"><div class="fld"><label for="pCat">Atividade</label><select id="pCat">${CATS.slice(1).map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('')}</select></div>
+ <div class="fld"><label for="pCid">Cidade</label><select id="pCid">${CIDADES.map(c=>`<option>${c}</option>`).join('')}</select></div></div>
+ <div class="fld"><label for="pTit">Título</label><input id="pTit" maxlength="70" placeholder="Ex.: Companhia para o jogo de domingo"></div>
+ <div class="fld"><label for="pDes">Descreva o rolê</label><textarea id="pDes" maxlength="600" placeholder="O que vão fazer, quem paga o ingresso, que tipo de companhia você procura..."></textarea></div>
+ <div class="fld"><label for="pLoc">Local público do encontro</label><input id="pLoc" maxlength="80" placeholder="Ex.: Mineirão, portão 3"></div>
+ <div class="two"><div class="fld"><label for="pFx">Quanto você oferece</label><select id="pFx">${op(FAIXA,'sem_cache')}</select></div>
+ <div class="fld"><label for="pUrg">Quando</label><select id="pUrg">${op(URG,'fim_de_semana')}</select></div></div>
+ <label class="chk"><input type="checkbox" id="pOk"> Confirmo que é um encontro de amizade, em local público.</label>
+ <div class="err" id="pEr"></div>
+ <div class="mbt"><button class="btn gh" id="pCan">Cancelar</button><button class="btn" id="pEnv">Publicar</button></div>`,m=>{
+  m.querySelector('#pCan').onclick=fechar;
+  m.querySelector('#pEnv').onclick=async()=>{const g=id=>m.querySelector(id).value.trim();const er=m.querySelector('#pEr');
+   const a={categoria:g('#pCat'),cidade:g('#pCid'),titulo:g('#pTit'),descricao:g('#pDes'),local_publico:g('#pLoc'),faixa:g('#pFx'),urgencia:g('#pUrg')};a.valor_min=FAIXA_MIN[a.faixa];
+   if(a.titulo.length<6)return er.textContent='O título precisa ter pelo menos 6 letras.';if(a.descricao.length<20)return er.textContent='Descreva um pouco mais (mínimo 20 letras).';if(a.local_publico.length<3)return er.textContent='Informe o local público do encontro.';
+   const bad=checa(a.titulo,a.descricao,a.local_publico);if(bad)return er.textContent=bad;if(!m.querySelector('#pOk').checked)return er.textContent='Confirme que é um encontro de amizade em local público.';
+   if(DEMO_MODE){demo.meus.unshift({...a,id:'meu'+Date.now(),autor:'eu',apelido:st.perfil.apelido,nota:5,created_at:new Date().toISOString(),status:'aberto',destaque_ate:null})}
+   else{const {error}=await sb.from('anuncios').insert(a);if(error)return er.textContent=error.message.includes('check')?'Algum campo tem contato ou conteúdo não permitido.':'Erro: '+error.message}
+   fechar();toast('Pedido publicado!');await carregaAnuncios();render()}})}
+$('#bPub').onclick=precisaVerif(publicar);$('#bPub2').onclick=precisaVerif(publicar);
+
+// ---------- propostas ----------
+function proposta(id,tipo){const a=st.anuncios.find(x=>x.id===id);if(!a)return;const custo=tipo==='aceite'?1:2;
+ abrir(`<h2>${tipo==='aceite'?'Aceitar proposta':'Enviar contraproposta'}</h2><p><b>${esc(a.titulo)}</b><br>${esc(a.local_publico)} · ${esc(a.cidade)} · ${esc(FAIXA[a.faixa])}</p>
+ ${tipo==='contra'?'<div class="fld"><label for="cVal">Seu valor (R$, 0 = só a companhia)</label><input id="cVal" type="number" min="0" step="10" inputmode="numeric" value="'+a.valor_min+'"></div>':''}
+ <div class="fld"><label for="cMsg">Mensagem para o autor (opcional)</label><textarea id="cMsg" maxlength="300" placeholder="Conte por que você é uma boa companhia para esse rolê"></textarea></div>
+ <p>Custa <b>${custo} crédito${custo>1?'s':''}</b>. O chat abre se o autor aprovar.</p><div class="err" id="cEr"></div>
+ <div class="mbt"><button class="btn gh" id="cCan">Cancelar</button><button class="btn" id="cEnv">Enviar</button></div>`,m=>{
+  m.querySelector('#cCan').onclick=fechar;
+  m.querySelector('#cEnv').onclick=async()=>{const er=m.querySelector('#cEr');const msg=m.querySelector('#cMsg').value.trim();const val=tipo==='contra'?Math.max(0,parseInt(m.querySelector('#cVal').value||'0',10)):a.valor_min;
+   const bad=checa(msg);if(bad)return er.textContent=bad;
+   if(DEMO_MODE){if(demo.env.some(p=>p.anuncio===id))return er.textContent='Você já enviou uma proposta para este pedido.';if(demo.cred<custo)return er.textContent='Créditos insuficientes.';demo.cred-=custo;const p={id:'p'+Date.now(),anuncio:id,titulo:a.titulo,tipo,valor:val,mensagem:msg,status:'pendente',outro:a.apelido};demo.env.unshift(p);setTimeout(()=>{p.status='aprovada';toast(`${a.apelido} aprovou sua proposta! O chat foi liberado.`);if(!$('#vMinhas').classList.contains('hide'))minhas()},4000)}
+   else{const {error}=await sb.rpc('enviar_proposta',{p_anuncio:id,p_tipo:tipo,p_valor:val,p_mensagem:msg||null});if(error)return er.textContent=error.message}
+   fechar();await carregaUser();toast('Proposta enviada! Acompanhe em Minhas propostas.')}})}
+async function destacar(id){if(!confirmaInline('Destacar este pedido por 24 horas custa 10 créditos.',async()=>{
+  if(DEMO_MODE){if(demo.cred<10)return toast('Créditos insuficientes');demo.cred-=10;const a=demo.meus.find(x=>x.id===id);if(a)a.destaque_ate=new Date(Date.now()+864e5).toISOString()}
+  else{const {error}=await sb.rpc('destacar_anuncio',{p_anuncio:id});if(error)return toast(error.message)}
+  await carregaUser();await carregaAnuncios();render();toast('Pedido em destaque por 24 horas!')}))return}
+function confirmaInline(txt,fn){abrir(`<h2>Confirmar</h2><p>${esc(txt)}</p><div class="mbt"><button class="btn gh" id="nN">Cancelar</button><button class="btn" id="nS">Confirmar</button></div>`,m=>{m.querySelector('#nN').onclick=fechar;m.querySelector('#nS').onclick=()=>{fechar();fn()}});return true}
+
+// ---------- denúncia ----------
+function denunciar(id){abrir(`<h2>Denunciar pedido</h2><p>A moderação analisa todas as denúncias. Obrigado por ajudar a manter o Bora Junto seguro.</p>
+ <div class="fld"><label for="dMot">Motivo</label><select id="dMot"><option value="contato">Tem telefone ou contato</option><option value="conteudo_sexual">Pedido romântico ou sexual</option><option value="golpe">Parece golpe</option><option value="menor_de_idade">Pode envolver menor de idade</option><option value="ofensivo">Ofensivo ou preconceituoso</option><option value="outro">Outro</option></select></div>
+ <div class="fld"><label for="dDet">Detalhes (opcional)</label><textarea id="dDet" maxlength="500"></textarea></div>
+ <div class="mbt"><button class="btn gh" id="dCan">Cancelar</button><button class="btn" id="dEnv">Enviar denúncia</button></div>`,m=>{
+  m.querySelector('#dCan').onclick=fechar;
+  m.querySelector('#dEnv').onclick=async()=>{const r={anuncio:id,motivo:m.querySelector('#dMot').value,detalhe:m.querySelector('#dDet').value.trim()||null};
+   if(!DEMO_MODE){const {error}=await sb.from('denuncias').insert(r);if(error)return toast('Erro: '+error.message)}
+   fechar();toast('Denúncia enviada. Obrigado!')}})}
+
+// ---------- minhas propostas e chats ----------
+async function minhas(){if(!st.user){$('#lMeus').innerHTML='<div class="vazio">Entre na sua conta para ver seus pedidos e propostas.</div>';$('#lEnv').innerHTML='';return}
+ let meus=[],env=[];
+ if(DEMO_MODE){meus=demo.meus.map(a=>({a,props:[]}));env=demo.env}
+ else{const uid=st.user.id;const {data:ma}=await sb.from('anuncios').select('id,titulo,cidade,status').eq('autor',uid).order('created_at',{ascending:false});
+  const {data:ps}=await sb.from('propostas').select('*, anuncios(titulo), prop:proponente(apelido,nota), aut:autor_anuncio(apelido)').order('created_at',{ascending:false});
+  meus=(ma||[]).map(a=>({a,props:(ps||[]).filter(p=>p.anuncio===a.id)}));env=(ps||[]).filter(p=>p.proponente===uid).map(p=>({...p,titulo:p.anuncios?.titulo,outro:p.aut?.apelido}))}
+ $('#lMeus').innerHTML=meus.length?meus.map(({a,props})=>`<div class="row" style="display:block"><div class="tit">${esc(a.titulo)}</div><div class="m">${esc(a.cidade)} · ${props.length} proposta${props.length===1?'':'s'}</div>
+  ${props.map(p=>`<div class="row" style="margin-top:8px"><div class="grow"><b>${esc(p.prop?.apelido||'Usuário')}</b> <span class="st">${estrelas(p.prop?.nota)}</span><div class="m">${p.tipo==='aceite'?'Aceitou o valor publicado':'Contraproposta: '+(p.valor?'R$ '+esc(p.valor):'só a companhia')}${p.mensagem?' · “'+esc(p.mensagem)+'”':''}</div></div><span class="tag ${esc(p.status)}">${esc(p.status)}</span>
+   ${p.status==='pendente'?`<button class="btn sm" data-apr="${esc(p.id)}">Aprovar</button><button class="btn gh sm" data-rec="${esc(p.id)}">Recusar</button>`:p.status==='aprovada'?`<button class="btn sm" data-chat="${esc(p.id)}" data-nome="${esc(p.prop?.apelido)}">Abrir chat</button>`:''}</div>`).join('')||'<div class="m" style="margin-top:6px">Ainda sem propostas. Destacar o pedido ajuda a aparecer primeiro.</div>'}</div>`).join(''):'<div class="vazio">Você ainda não publicou pedidos.</div>';
+ $('#lEnv').innerHTML=env.length?env.map(p=>`<div class="row"><div class="grow"><div class="tit">${esc(p.titulo)}</div><div class="m">Para ${esc(p.outro||'autor')} · ${p.tipo==='aceite'?'aceite':'contraproposta '+(p.valor?'R$ '+esc(p.valor):'só companhia')}</div></div><span class="tag ${esc(p.status)}">${esc(p.status)}</span>${p.status==='aprovada'?`<button class="btn sm" data-chat="${esc(p.id)}" data-nome="${esc(p.outro)}">Abrir chat</button>`:''}</div>`).join(''):'<div class="vazio">Você ainda não enviou propostas.</div>';
+ const v=$('#vMinhas');
+ v.querySelectorAll('[data-apr]').forEach(b=>b.onclick=()=>responder(b.dataset.apr,true));
+ v.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>responder(b.dataset.rec,false));
+ v.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>chat(b.dataset.chat,b.dataset.nome))}
+async function responder(id,ok){const {error}=await sb.rpc('responder_proposta',{p_proposta:id,p_aprovar:ok});if(error)return toast(error.message);toast(ok?'Proposta aprovada! O chat foi liberado.':'Proposta recusada.');minhas()}
+async function chat(pid,nome){
+ abrir(`<div class="chat"><h2 style="margin:0">Chat com ${esc(nome||'seu par de rolê')}</h2><div class="dica">Combine em local público, avise alguém de confiança e nunca envie dinheiro adiantado.</div><div class="msgs" id="msgs"></div><div class="err" id="chEr"></div><div class="send"><input id="chIn" maxlength="800" placeholder="Escreva uma mensagem" aria-label="Mensagem"><button class="btn" id="chEnv">Enviar</button></div><div class="mbt"><button class="btn gh sm" id="chF">Fechar</button></div></div>`,async m=>{
+  const box=m.querySelector('#msgs');const eu=DEMO_MODE?'eu':st.user.id;
+  const add=x=>{const d=document.createElement('div');d.className='msg'+(x.autor===eu?' eu':'');d.textContent=x.texto;box.appendChild(d);box.scrollTop=box.scrollHeight};
+  m.querySelector('#chF').onclick=fechar;
+  if(DEMO_MODE){(demo.msgs[pid]=demo.msgs[pid]||[{autor:'outro',texto:'Oi! Que bom que deu match. Vamos combinar os detalhes?'}]).forEach(add)}
+  else{const {data}=await sb.from('mensagens').select('*').eq('proposta',pid).order('created_at');(data||[]).forEach(add);
+   st.chatSub=sb.channel('chat-'+pid).on('postgres_changes',{event:'INSERT',schema:'public',table:'mensagens',filter:'proposta=eq.'+pid},p=>{if(p.new.autor!==eu)add(p.new)}).subscribe()}
+  const enviar=async()=>{const inp=m.querySelector('#chIn');const t=inp.value.trim();if(!t)return;const er=m.querySelector('#chEr');er.textContent='';
+   if(DEMO_MODE){demo.msgs[pid].push({autor:'eu',texto:t});add({autor:'eu',texto:t});inp.value='';setTimeout(()=>{const r={autor:'outro',texto:'Combinado! Te encontro lá no horário.'};demo.msgs[pid].push(r);if(document.body.contains(box))add(r)},1500);return}
+   const {error}=await sb.from('mensagens').insert({proposta:pid,texto:t});if(error){er.textContent='Não foi possível enviar.';return}add({autor:eu,texto:t});inp.value=''};
+  m.querySelector('#chEnv').onclick=enviar;m.querySelector('#chIn').onkeydown=e=>{if(e.key==='Enter')enviar()}})}
+
+// ---------- abas ----------
+function aba(t){$('#tMural').classList.toggle('on',t==='mural');$('#tMinhas').classList.toggle('on',t==='minhas');$('#vMural').classList.toggle('hide',t!=='mural');$('#vMinhas').classList.toggle('hide',t!=='minhas');if(t==='minhas')minhas();scrollTo(0,0)}
+$('#tMural').onclick=()=>aba('mural');$('#tMinhas').onclick=()=>aba('minhas');
+
+// ---------- início ----------
+async function carregaConfig(){if(DEMO_MODE){const c=LS.get('bj_demo_cats',null);if(c){CATS=[['todas','Todas'],...c.filter(x=>x.ativo).map(x=>[x.slug,x.nome])];c.forEach(x=>ICONE[x.slug]=x.icone)}const pl=LS.get('bj_demo_planos',null);if(pl)PLANOS=pl.filter(x=>x.ativo!==false);CATN=Object.fromEntries(CATS);return}
+ const {data:c}=await sb.from('categorias').select('slug,nome,icone,ordem').eq('ativo',true).order('ordem');if(c&&c.length){CATS=[['todas','Todas'],...c.map(x=>[x.slug,x.nome])];c.forEach(x=>ICONE[x.slug]=x.icone);CATN=Object.fromEntries(CATS)}
+ const {data:pl}=await sb.from('planos').select('*').eq('ativo',true).order('ordem');if(pl)PLANOS=pl}
+(async()=>{await carregaConfig();$('#fCid').insertAdjacentHTML('beforeend',CIDADES.map(c=>`<option>${c}</option>`).join(''));$('#demoAviso').classList.toggle('hide',!DEMO_MODE);$('#lAdm').classList.toggle('hide',!DEMO_MODE);
+ pills();await carregaUser();await carregaAnuncios();render();portao();
+ if(sb)sb.auth.onAuthStateChange(async()=>{await carregaUser()})})();
+}
+</script>
+</body>
+</html>
