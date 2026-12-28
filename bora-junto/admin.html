@@ -110,22 +110,12 @@ const brl=v=>'R$ '+Number(v||0).toFixed(2).replace('.',',');
 // ---------- dados de demonstração ----------
 const fakeImg=(t,c)=>'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="${c}"/><rect x="30" y="40" width="340" height="220" rx="16" fill="#fff" opacity=".9"/><circle cx="110" cy="140" r="44" fill="#c9b49a"/><rect x="180" y="100" width="160" height="14" rx="7" fill="#999"/><rect x="180" y="130" width="120" height="14" rx="7" fill="#bbb"/><rect x="180" y="160" width="140" height="14" rx="7" fill="#bbb"/><text x="200" y="240" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#555">${t}</text></svg>`);
 const D={
- users:[
-  {id:'u1',apelido:'TorcedorBH',email:'joao@exemplo.com',cidade:'Belo Horizonte',creditos:14,papel:'usuario',verificado:'aprovado',banido:false,nota:4.9,criado:'2026-12-02',nascimento:'1991-04-12',anuncios:3,denuncias:0},
-  {id:'u2',apelido:'Lu.SLZ',email:'luciana@exemplo.com',cidade:'São Luís',creditos:32,papel:'usuario',verificado:'aprovado',banido:false,nota:5,criado:'2026-12-05',nascimento:'1994-09-30',anuncios:2,denuncias:0},
-  {id:'u3',apelido:'NovoNaIlha',email:'pedro@exemplo.com',cidade:'São Luís',creditos:20,papel:'usuario',verificado:'em_analise',banido:false,nota:5,criado:'2026-12-27',nascimento:'1998-01-22',anuncios:0,denuncias:0,doc:fakeImg('RG · frente','#5b7a99'),selfie:fakeImg('Selfie com documento','#7a5b99')},
-  {id:'u4',apelido:'Corredora88',email:'carla@exemplo.com',cidade:'Fortaleza',creditos:20,papel:'usuario',verificado:'em_analise',banido:false,nota:5,criado:'2026-12-28',nascimento:'2009-03-10',anuncios:0,denuncias:0,doc:fakeImg('CNH · frente','#4a8a6a'),selfie:fakeImg('Selfie com documento','#8a6a4a')},
-  {id:'u5',apelido:'RockSP',email:'marcos@exemplo.com',cidade:'São Paulo',creditos:3,papel:'usuario',verificado:'aprovado',banido:false,nota:4.7,criado:'2026-11-20',nascimento:'1987-07-07',anuncios:4,denuncias:2},
-  {id:'u6',apelido:'Visitante',email:'ana@exemplo.com',cidade:'Recife',creditos:20,papel:'usuario',verificado:'pendente',banido:false,nota:5,criado:'2026-12-28',nascimento:null,anuncios:0,denuncias:0},
-  {id:'u7',apelido:'SpamMan',email:'spam@exemplo.com',cidade:'Rio de Janeiro',creditos:0,papel:'usuario',verificado:'aprovado',banido:true,nota:2.1,criado:'2026-12-10',nascimento:'1990-02-02',anuncios:1,denuncias:4},
-  {id:'u0',apelido:'Admin',email:'voce@exemplo.com',cidade:'São Luís',creditos:999,papel:'admin',verificado:'aprovado',banido:false,nota:5,criado:'2026-11-01',nascimento:'1985-05-05',anuncios:0,denuncias:0}],
- anuncios:{u1:['Companhia para o clássico no Mineirão','Festival na Praça da Liberdade','Show no Mineirão'],u2:['Peça no Teatro Arthur Azevedo','Exposição no Centro Histórico'],u5:['Show de rock no Allianz','Festa de rock no Centro','Ensaio aberto','Karaokê na Augusta'],u7:['Me chama que eu explico (removido)']},
- denuncias:[{id:1,anuncio:'Show de rock no Allianz',autorId:'u5',autor:'RockSP',motivo:'contato',detalhe:'Colocou o @ do Instagram na descrição de um jeito disfarçado.',resolvida:false,criado:'2026-12-27'},
-  {id:2,anuncio:'Festa de rock no Centro',autorId:'u5',autor:'RockSP',motivo:'golpe',detalhe:'Pediu Pix adiantado para "reservar a mesa".',resolvida:false,criado:'2026-12-28'},
-  {id:3,anuncio:'Me chama que eu explico (removido)',autorId:'u7',autor:'SpamMan',motivo:'conteudo_sexual',detalhe:'',resolvida:true,criado:'2026-12-11'}],
+ users:[{id:'u0',apelido:'Admin',email:'voce@exemplo.com',cidade:'São Luís',creditos:0,papel:'admin',verificado:'aprovado',banido:false,nota:5,criado:new Date().toISOString().slice(0,10),nascimento:null,anuncios:0,denuncias:0}],
+ anuncios:{},denuncias:[],
  cats:LS.get('bj_demo_cats',[['esporte','Futebol e esportes'],['teatro','Teatro e cinema'],['shows','Shows e festas'],['gastronomia','Gastronomia'],['passeios','Passeios e trilhas'],['museus','Museus e exposições'],['jogos','Jogos e games'],['treino','Academia e corrida'],['idiomas','Idiomas e estudos'],['networking','Eventos e networking']].map(([slug,nome],i)=>({slug,nome,icone:slug,ordem:(i+1)*10,ativo:true}))),
  planos:LS.get('bj_demo_planos',[{id:'p1',tipo:'assinatura',nome:'VIP Mensal',preco:29.9,creditos:60,beneficios:'Selo VIP no perfil · 60 créditos por mês · 2 destaques grátis',destaque:true,ativo:true,ordem:10},{id:'p2',tipo:'pacote',nome:'Pacote 30 créditos',preco:14.9,creditos:30,beneficios:'Para enviar propostas e destacar pedidos',destaque:false,ativo:true,ordem:20},{id:'p3',tipo:'pacote',nome:'Pacote 100 créditos',preco:39.9,creditos:100,beneficios:'Melhor custo por crédito',destaque:false,ativo:true,ordem:30}])};
-D.pag=LS.get('bj_demo_pag',null);if(!D.pag){D.pag=[{id:'pgA',usuario:'u2',apelido:'Lu.SLZ',plano_nome:'VIP Mensal',tipo:'assinatura',valor:29.9,creditos:60,txid:'BJ7K2M9Q1X4P',status:'aguardando',comprovante:1,created_at:'2026-12-28T09:12:00'},{id:'pgB',usuario:'u1',apelido:'TorcedorBH',plano_nome:'Pacote 30 créditos',tipo:'pacote',valor:14.9,creditos:30,txid:'BJ3H8W2E5R7T',status:'confirmado',created_at:'2026-12-26T18:40:00'}];LS.set('bj_demo_pag',D.pag)}
+D.pag=LS.get('bj_demo_pag',null);if(!D.pag){D.pag=[];LS.set('bj_demo_pag',D.pag)}
+if(false){D.pag=[{id:'pgA',usuario:'u2',apelido:'Lu.SLZ',plano_nome:'VIP Mensal',tipo:'assinatura',valor:29.9,creditos:60,txid:'BJ7K2M9Q1X4P',status:'aguardando',comprovante:1,created_at:'2026-12-28T09:12:00'},{id:'pgB',usuario:'u1',apelido:'TorcedorBH',plano_nome:'Pacote 30 créditos',tipo:'pacote',valor:14.9,creditos:30,txid:'BJ3H8W2E5R7T',status:'confirmado',created_at:'2026-12-26T18:40:00'}];LS.set('bj_demo_pag',D.pag)}
 D.pix=LS.get('bj_demo_pix',{pix_chave:'pix@borajunto.com.br',pix_nome:'BORA JUNTO',pix_cidade:'SAO LUIS'});
 const salvaDemo=()=>{LS.set('bj_demo_cats',D.cats);LS.set('bj_demo_planos',D.planos)};
 
@@ -266,7 +256,7 @@ async function tDen(p){const l=await api.denuncias();
  p.querySelector('#dF').onchange=draw;draw()}
 
 // ---------- login ----------
-async function entrar(){if(DEMO){$('#demoAviso').classList.remove('hide');$('#vApp').classList.remove('hide');refresh();return}
+async function entrar(){if(DEMO){$('#vApp').classList.remove('hide');refresh();return}
  const {data}=await sb.auth.getUser();const u=data.user;if(!u){$('#vLogin').classList.remove('hide');$('#vApp').classList.add('hide');$('#bSair').classList.add('hide');return}
  const {data:p}=await sb.from('profiles').select('papel').eq('id',u.id).single();
  if(!p||p.papel!=='admin'){$('#vLogin').classList.remove('hide');$('#lEr').textContent='Essa conta não é de administrador.';await sb.auth.signOut();return}

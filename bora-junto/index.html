@@ -163,7 +163,7 @@ footer button{background:none;border:none;color:var(--mu);text-decoration:underl
   <span>Bora Junto é uma plataforma de anúncios de companhia para atividades sociais, apenas amizade e em locais públicos. Não intermedia pagamentos entre usuários.</span>
   <button id="bTermos">Termos de uso e privacidade (LGPD)</button>
   <button id="bSeg">Dicas de segurança</button>
-  <a id="lAdm" class="hide" href="admin.html" style="color:var(--mu)">Administração (demo)</a>
+  <a id="lAdm" class="hide" href="admin.html" style="color:var(--mu)">Administração</a>
 </footer>
 
 <div id="ov" class="ov hide"><div class="md" id="md" role="dialog" aria-modal="true"></div></div>
@@ -227,10 +227,11 @@ const DEMO=[
 ].map((a,i)=>({...a,id:'demo'+i,valor_min:FAIXA_MIN[a.faixa],autor:'outro'+i,destaque_ate:a.destaque?new Date(Date.now()+864e5).toISOString():null,created_at:new Date(Date.now()-i*36e5).toISOString(),status:'aberto'}));
 
 // ---------- estado ----------
+DEMO.length=0;
 const sb=(SUPABASE_URL&&SUPABASE_ANON_KEY&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 const DEMO_MODE=!sb;
 const st={cat:'todas',anuncios:[],user:null,perfil:null,minhas:{meus:[],env:[]},chatSub:null};
-const demo={cred:LS.get('bj_demo_cred',20),meus:[],env:[],msgs:{}};
+const demo={cred:LS.get('bj_demo_cred',20),meus:LS.get('bj_demo_meus',[]),env:[],msgs:{}};
 // ---------- Pix (BR Code estático com valor) ----------
 function pixTLV(id,v){v=String(v);return id+String(v.length).padStart(2,'0')+v}
 function pixLimpa(t,n){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase().trim().slice(0,n)}
@@ -365,7 +366,7 @@ function card(a){const vip=ehVip(a);const cap=CAPA[a.categoria]||CAPA[icoDe(a.ca
 function render(){const c=$('#fCid').value,o=+$('#fOrc').value,u=$('#fUrg').value,q=$('#fBusca').value.trim().toLowerCase();
  const l=st.anuncios.filter(a=>(st.cat==='todas'||a.categoria===st.cat)&&(!c||a.cidade===c)&&(o===0||(o===1?a.valor_min>0:a.valor_min>=o))&&(!u||a.urgencia===u)&&(!q||(a.titulo+' '+a.descricao+' '+a.local_publico).toLowerCase().includes(q)))
   .sort((a,b)=>(ehVip(b)-ehVip(a))||(new Date(b.created_at)-new Date(a.created_at)));
- $('#grid').innerHTML=l.length?l.map(card).join(''):'<div class="vazio">Nenhum pedido com esses filtros ainda. Que tal publicar o seu?</div>';
+ $('#grid').innerHTML=l.length?l.map(card).join(''):(st.anuncios.length?'<div class="vazio">Nenhum pedido com esses filtros.</div>':'<div class="vazio">Ainda não há pedidos por aqui. Seja o primeiro a publicar o seu rolê!</div>');
  const g=$('#grid');
  g.querySelectorAll('[data-ac]').forEach(b=>b.onclick=precisaVerif(()=>proposta(b.dataset.ac,'aceite')));
  g.querySelectorAll('[data-ct]').forEach(b=>b.onclick=precisaVerif(()=>proposta(b.dataset.ct,'contra')));
@@ -392,7 +393,7 @@ function publicar(){const op=(o,sel)=>Object.entries(o).map(([k,v])=>`<option va
    const a={categoria:g('#pCat'),cidade:g('#pCid'),titulo:g('#pTit'),descricao:g('#pDes'),local_publico:g('#pLoc'),faixa:g('#pFx'),urgencia:g('#pUrg')};a.valor_min=FAIXA_MIN[a.faixa];
    if(a.titulo.length<6)return er.textContent='O título precisa ter pelo menos 6 letras.';if(a.descricao.length<20)return er.textContent='Descreva um pouco mais (mínimo 20 letras).';if(a.local_publico.length<3)return er.textContent='Informe o local público do encontro.';
    const bad=checa(a.titulo,a.descricao,a.local_publico);if(bad)return er.textContent=bad;if(!m.querySelector('#pOk').checked)return er.textContent='Confirme que é um encontro de amizade em local público.';
-   if(DEMO_MODE){demo.meus.unshift({...a,id:'meu'+Date.now(),autor:'eu',apelido:st.perfil.apelido,nota:5,created_at:new Date().toISOString(),status:'aberto',destaque_ate:null})}
+   if(DEMO_MODE){demo.meus.unshift({...a,id:'meu'+Date.now(),autor:'eu',apelido:st.perfil.apelido,nota:5,created_at:new Date().toISOString(),status:'aberto',destaque_ate:null});LS.set('bj_demo_meus',demo.meus)}
    else{const {error}=await sb.from('anuncios').insert(a);if(error)return er.textContent=error.message.includes('check')?'Algum campo tem contato ou conteúdo não permitido.':'Erro: '+error.message}
    fechar();toast('Pedido publicado!');await carregaAnuncios();render()}})}
 $('#bPub').onclick=precisaVerif(publicar);$('#bPub2').onclick=precisaVerif(publicar);
@@ -466,7 +467,7 @@ $('#tMural').onclick=()=>aba('mural');$('#tMinhas').onclick=()=>aba('minhas');
 async function carregaConfig(){if(DEMO_MODE){const c=LS.get('bj_demo_cats',null);if(c){CATS=[['todas','Todas'],...c.filter(x=>x.ativo).map(x=>[x.slug,x.nome])];c.forEach(x=>ICONE[x.slug]=x.icone)}const pl=LS.get('bj_demo_planos',null);if(pl)PLANOS=pl.filter(x=>x.ativo!==false);CATN=Object.fromEntries(CATS);return}
  const {data:c}=await sb.from('categorias').select('slug,nome,icone,ordem').eq('ativo',true).order('ordem');if(c&&c.length){CATS=[['todas','Todas'],...c.map(x=>[x.slug,x.nome])];c.forEach(x=>ICONE[x.slug]=x.icone);CATN=Object.fromEntries(CATS)}
  const {data:pl}=await sb.from('planos').select('*').eq('ativo',true).order('ordem');if(pl)PLANOS=pl}
-(async()=>{await carregaConfig();$('#fCid').insertAdjacentHTML('beforeend',CIDADES.map(c=>`<option>${c}</option>`).join(''));$('#demoAviso').classList.toggle('hide',!DEMO_MODE);$('#lAdm').classList.toggle('hide',!DEMO_MODE);
+(async()=>{await carregaConfig();$('#fCid').insertAdjacentHTML('beforeend',CIDADES.map(c=>`<option>${c}</option>`).join(''));$('#demoAviso').classList.add('hide');$('#lAdm').classList.toggle('hide',!DEMO_MODE);
  pills();await carregaUser();await carregaAnuncios();render();portao();
  if(sb)sb.auth.onAuthStateChange(async()=>{await carregaUser()})})();
 }
