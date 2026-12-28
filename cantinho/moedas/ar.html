@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#3a1a6a">
+<title>Caça às moedas AR</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;font-family:ui-rounded,"Nunito",system-ui,sans-serif;color:#3b2340;background:radial-gradient(circle at 50% 30%,#ffe27a 0,#ffb020 30%,#7b3fd6 75%,#3a1a6a)}
+#inicio{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;color:#fff}
+h1{margin:0;font-size:clamp(32px,9vw,56px);-webkit-text-stroke:3px #3b2340;paint-order:stroke fill;text-shadow:0 5px 0 rgba(0,0,0,.25)}
+p{margin:0;font-weight:800;font-size:17px;max-width:440px;line-height:1.35;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.btn{border:5px solid #3b2340;border-radius:30px;padding:16px 30px;font-size:22px;font-weight:900;color:#3b2340;box-shadow:0 6px 0 rgba(0,0,0,.25);font-family:inherit}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.am{background:linear-gradient(#fff07a,#ffc21f)}.vd{background:linear-gradient(#a8f0c0,#3bceac)}.ro{background:linear-gradient(#e6c8ff,#b07af0);font-size:17px;padding:12px 22px}.vm{background:linear-gradient(#ffb0b0,#ff6b6b);font-size:15px;padding:10px 16px}
+#moeda{width:130px;height:130px;animation:roda 2.4s linear infinite}
+@keyframes roda{25%{transform:scaleX(.15)}50%{transform:scaleX(1)}75%{transform:scaleX(.15)}}
+/* sobreposição durante a realidade aumentada */
+#hud{position:fixed;inset:0;display:none;pointer-events:none}
+#hud.on{display:block}
+#hud .topo{position:absolute;top:14px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center}
+#hud button,#placar{pointer-events:auto}
+#placar{background:#fff;border:4px solid #3b2340;border-radius:40px;padding:6px 18px;font-weight:900;font-size:26px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+#placar.pula{animation:pula .5s}@keyframes pula{40%{transform:scale(1.3)}}
+#msg{position:absolute;left:50%;top:84px;transform:translateX(-50%);width:max-content;max-width:92vw;background:rgba(255,255,255,.95);border:4px solid #3b2340;border-radius:22px;padding:8px 16px;font-weight:900;font-size:17px;text-align:center}
+#painel{position:absolute;left:0;right:0;bottom:22px;display:flex;flex-direction:column;align-items:center;gap:10px}
+#painel .l{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.x{width:58px;height:58px;border-radius:50%;border:4px solid #3b2340;background:#fff;font-size:26px;font-weight:900;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+#fim{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(58,26,106,.75);color:#fff;text-align:center;pointer-events:auto}
+#fim.on{display:flex}
+</style>
+</head>
+<body>
+<div id="inicio">
+  <svg id="moeda" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#ffc21f" stroke="#3b2340" stroke-width="5"/><circle cx="50" cy="50" r="33" fill="none" stroke="#fff07a" stroke-width="5"/><path d="M50 28l6 13 14 1-11 9 4 14-13-8-13 8 4-14-11-9 14-1z" fill="#fff07a" stroke="#c88a00" stroke-width="2"/></svg>
+  <h1>Caça às moedas</h1>
+  <p id="info">Papai esconde as moedas pela casa. Depois as meninas andam com o celular e procuram!</p>
+  <button class="btn am" id="bComecar">Começar</button>
+  <p style="font-size:13px;opacity:.9">A câmera só aparece na tela. Nada é gravado nem enviado.</p>
+</div>
+<div id="hud">
+  <div class="topo"><button class="x" id="bSair">✕</button><div id="placar">0</div></div>
+  <div id="msg">Mexa o celular devagar para ele achar o chão</div>
+  <div id="painel">
+    <button class="btn am" id="bEsconder">Esconder moeda aqui</button>
+    <div class="l"><button class="btn vd" id="bPronto">Pronto! Chamar as meninas</button><button class="btn vm" id="bDesfaz">Tirar a última</button></div>
+  </div>
+  <div id="fim"><h1>Cofrinho cheio!</h1><p id="fimTxt"></p><button class="btn am" id="bDeNovo">Esconder de novo</button><button class="btn ro" id="bSair2">Sair</button></div>
+</div>
+<canvas id="gl" style="display:none"></canvas>
+<script src="../kit.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+/* ---------- matemática ---------- */
+const M4={mul(a,b){const o=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s}return o},
+ ident(){const o=new Float32Array(16);o[0]=o[5]=o[10]=o[15]=1;return o},
+ trans(x,y,z){const o=M4.ident();o[12]=x;o[13]=y;o[14]=z;return o},
+ rotY(a){const o=M4.ident(),c=Math.cos(a),s=Math.sin(a);o[0]=c;o[2]=-s;o[8]=s;o[10]=c;return o},
+ rotX(a){const o=M4.ident(),c=Math.cos(a),s=Math.sin(a);o[5]=c;o[6]=s;o[9]=-s;o[10]=c;return o},
+ scale(s){const o=M4.ident();o[0]=o[5]=o[10]=s;return o}};
+/* ---------- WebGL ---------- */
+let gl,prog,loc={},malhas={};
+function shader(t,src){const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s}
+function initGL(){const vs=`attribute vec3 p;attribute vec3 n;uniform mat4 P,V,M;varying vec3 vn;varying vec3 vw;void main(){vec4 w=M*vec4(p,1.);vw=w.xyz;vn=mat3(M)*n;gl_Position=P*V*w;}`;
+ const fs=`precision mediump float;varying vec3 vn;varying vec3 vw;uniform vec3 cor;uniform float alfa;uniform vec3 olho;uniform float brilho;void main(){vec3 N=normalize(vn);vec3 L=normalize(vec3(.3,1.,.5));float d=max(dot(N,L),0.)*.65+.45;vec3 E=normalize(olho-vw);float s=pow(max(dot(reflect(-L,N),E),0.),24.)*brilho;gl_FragColor=vec4(cor*d+vec3(s),alfa);}`;
+ prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);
+ for(const k of['p','n'])loc[k]=gl.getAttribLocation(prog,k);for(const k of['P','V','M','cor','alfa','olho','brilho'])loc[k]=gl.getUniformLocation(prog,k);
+ malhas.moeda=cilindro(.07,.016,40);malhas.borda=cilindro(.055,.02,40);malhas.anel=anel(.1,.125,48);malhas.estrela=estrela(.04,.018,.006);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
+function buf(pos,nor){const b1=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b1);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(pos),gl.STATIC_DRAW);const b2=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b2);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(nor),gl.STATIC_DRAW);return{b1,b2,n:pos.length/3}}
+function cilindro(r,h,seg){const P=[],N=[];for(let i=0;i<seg;i++){const a=i/seg*Math.PI*2,b=(i+1)/seg*Math.PI*2,c1=Math.cos(a),s1=Math.sin(a),c2=Math.cos(b),s2=Math.sin(b);
+ P.push(r*c1,h/2,r*s1, r*c2,h/2,r*s2, 0,h/2,0);N.push(0,1,0,0,1,0,0,1,0);P.push(r*c2,-h/2,r*s2, r*c1,-h/2,r*s1, 0,-h/2,0);N.push(0,-1,0,0,-1,0,0,-1,0);
+ P.push(r*c1,h/2,r*s1, r*c1,-h/2,r*s1, r*c2,h/2,r*s2,  r*c2,h/2,r*s2, r*c1,-h/2,r*s1, r*c2,-h/2,r*s2);N.push(c1,0,s1,c1,0,s1,c2,0,s2,c2,0,s2,c1,0,s1,c2,0,s2)}return buf(P,N)}
+function anel(r1,r2,seg){const P=[],N=[];for(let i=0;i<seg;i++){const a=i/seg*Math.PI*2,b=(i+1)/seg*Math.PI*2;const p=(r,t)=>[r*Math.cos(t),0,r*Math.sin(t)];const A=p(r1,a),B=p(r2,a),C=p(r1,b),D=p(r2,b);P.push(...A,...B,...C,...C,...B,...D);for(let k=0;k<6;k++)N.push(0,1,0)}return buf(P,N)}
+function estrela(r,ri,h){const P=[],N=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,b=-Math.PI/2+(i+1)*Math.PI/5,ra=i%2?ri:r,rb=i%2?r:ri;P.push(0,h,0, ra*Math.cos(a),h,ra*Math.sin(a), rb*Math.cos(b),h,rb*Math.sin(b));N.push(0,1,0,0,1,0,0,1,0);P.push(0,-h,0, rb*Math.cos(b),-h,rb*Math.sin(b), ra*Math.cos(a),-h,ra*Math.sin(a));N.push(0,-1,0,0,-1,0,0,-1,0)}return buf(P,N)}
+function desenha(m,M,cor,alfa=1,brilho=1){gl.bindBuffer(gl.ARRAY_BUFFER,m.b1);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.b2);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,0,0);
+ gl.uniformMatrix4fv(loc.M,false,M);gl.uniform3fv(loc.cor,cor);gl.uniform1f(loc.alfa,alfa);gl.uniform1f(loc.brilho,brilho);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+/* ---------- estado ---------- */
+let sessao=null,ref=null,viewerSpace=null,hitSrc=null,mira=null,modo='pai',moedas=[],achadas=0,t0=0,efeitos=[];
+const GOLD=[1,.78,.13],GOLD2=[1,.93,.45];
+function msg(t){$('#msg').textContent=t}
+function placar(p){$('#placar').textContent=modo==='pai'?`${moedas.length} escondida${moedas.length===1?'':'s'}`:`${achadas} / ${moedas.length}`;if(p){const e=$('#placar');e.classList.remove('pula');void e.offsetWidth;e.classList.add('pula')}}
+function plim(){audioOn();[1318,1760,2093].forEach((f,i)=>setTimeout(()=>bip(f,.18,'triangle',.13),i*70))}
+/* ---------- começar ---------- */
+async function suporta(){try{return !!(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar'))}catch(e){return false}}
+(async()=>{if(!(await suporta())){$('#info').innerHTML='Este celular ou navegador não abre a realidade aumentada.<br><br>Abra o link pelo <b>Google Chrome</b> (não pelo WhatsApp) e veja se o app <b>Google Play Services para AR</b> está instalado na Play Store.';$('#bComecar').textContent='Tentar mesmo assim'}})();
+$('#bComecar').onclick=async()=>{audioOn();try{
+  sessao=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','local'],optionalFeatures:['dom-overlay','anchors','local-floor'],domOverlay:{root:$('#hud')}});
+ }catch(e){$('#info').innerHTML='Não consegui abrir a realidade aumentada neste celular.<br><br>Confira se está no <b>Google Chrome</b> e se o <b>Google Play Services para AR</b> está instalado e atualizado.';return}
+ const cv=$('#gl');gl=cv.getContext('webgl',{xrCompatible:true,alpha:true});initGL();
+ await sessao.updateRenderState({baseLayer:new XRWebGLLayer(sessao,gl)});
+ ref=await sessao.requestReferenceSpace('local');viewerSpace=await sessao.requestReferenceSpace('viewer');
+ hitSrc=await sessao.requestHitTestSource({space:viewerSpace});
+ sessao.addEventListener('select',aoTocar);sessao.addEventListener('end',()=>{sessao=null;$('#hud').classList.remove('on');$('#inicio').style.display='flex'});
+ $('#inicio').style.display='none';$('#hud').classList.add('on');modo='pai';moedas=[];achadas=0;$('#fim').classList.remove('on');$('#painel').style.display='flex';placar();
+ msg('Mexa o celular devagar para ele achar o chão e os móveis');t0=performance.now();sessao.requestAnimationFrame(quadro)};
+/* ---------- esconder ---------- */
+let ultimoHit=null;
+$('#bEsconder').addEventListener('click',e=>{e.stopPropagation();esconder()});
+$('#bEsconder').addEventListener('beforexrselect',e=>e.preventDefault());
+document.querySelectorAll('#hud button').forEach(b=>b.addEventListener('beforexrselect',e=>e.preventDefault()));
+async function esconder(){if(!ultimoHit){msg('Ainda não achei uma superfície. Aponte para o chão, uma mesa ou um móvel.');SOM.erro();return}
+ const m={mat:new Float32Array(ultimoHit.getPose(ref).transform.matrix),anchor:null,ok:false,fase:Math.random()*6};
+ if(ultimoHit.createAnchor){try{m.anchor=await ultimoHit.createAnchor()}catch(e){}}
+ moedas.push(m);plim();placar(true);msg(`${moedas.length} moeda${moedas.length>1?'s':''}! Ande pela casa e esconda mais.`)}
+$('#bDesfaz').onclick=e=>{e.stopPropagation();const m=moedas.pop();if(m&&m.anchor)try{m.anchor.delete()}catch(_){}SOM.erro();placar()};
+$('#bPronto').onclick=e=>{e.stopPropagation();if(!moedas.length){msg('Esconda pelo menos uma moeda.');return}modo='procurar';achadas=0;moedas.forEach(m=>m.ok=false);$('#painel').style.display='none';placar();SOM.festa();
+ msg('Meninas: andem pela casa e procurem! Cheguem perto ou toquem na moeda.');fala('Meninas, as moedas estão escondidas pela casa! Vamos procurar!')};
+$('#bSair').onclick=e=>{e.stopPropagation();sessao&&sessao.end()};$('#bSair2').onclick=$('#bSair').onclick;
+$('#bDeNovo').onclick=e=>{e.stopPropagation();moedas.forEach(m=>{if(m.anchor)try{m.anchor.delete()}catch(_){}});moedas=[];achadas=0;modo='pai';$('#fim').classList.remove('on');$('#painel').style.display='flex';placar();msg('Esconda as moedas de novo')};
+/* ---------- achar ---------- */
+function posMoeda(m){return[m.mat[12],m.mat[13]+.12,m.mat[14]]}
+function pegar(m){if(m.ok)return;m.ok=true;achadas++;plim();placar(true);efeitos.push({p:posMoeda(m),t:0});const f=moedas.length-achadas;
+ if(f===0){setTimeout(()=>{SOM.festa();fala('Parabéns! Vocês acharam todas as moedas!');$('#fimTxt').textContent=`Vocês acharam ${moedas.length} moeda${moedas.length>1?'s':''} de ouro!`;$('#fim').classList.add('on')},600)}
+ else{fala(pick(['Achou uma moeda!','Muito bem!','Mais uma!'])+(f===1?' Falta só uma!':` Faltam ${f}.`));msg(`Faltam ${f}!`)}}
+function aoTocar(ev){if(modo!=='procurar')return;const fr=ev.frame,pose=fr.getPose(ev.inputSource.targetRaySpace,ref);if(!pose)return;
+ const o=pose.transform.position,q=pose.transform.orientation;const dir=girar([0,0,-1],q);let melhor=null,dm=.16;
+ for(const m of moedas){if(m.ok)continue;const c=posMoeda(m);const v=[c[0]-o.x,c[1]-o.y,c[2]-o.z];const t=v[0]*dir[0]+v[1]*dir[1]+v[2]*dir[2];if(t<0)continue;const d=Math.hypot(v[0]-dir[0]*t,v[1]-dir[1]*t,v[2]-dir[2]*t);if(d<dm){dm=d;melhor=m}}
+ if(melhor)pegar(melhor)}
+function girar(v,q){const{x,y,z,w}=q;const ix=w*v[0]+y*v[2]-z*v[1],iy=w*v[1]+z*v[0]-x*v[2],iz=w*v[2]+x*v[1]-y*v[0],iw=-x*v[0]-y*v[1]-z*v[2];return[ix*w+iw*-x+iy*-z-iz*-y,iy*w+iw*-y+iz*-x-ix*-z,iz*w+iw*-z+ix*-y-iy*-x]}
+/* ---------- quadro a quadro ---------- */
+function quadro(t,fr){const s=fr.session;s.requestAnimationFrame(quadro);const tt=(t-t0)/1000;
+ const pose=fr.getViewerPose(ref);if(!pose)return;const layer=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ const hits=fr.getHitTestResults(hitSrc);ultimoHit=hits.length?hits[0]:null;
+ // atualiza posição das moedas pelas âncoras
+ for(const m of moedas)if(m.anchor&&fr.trackedAnchors&&fr.trackedAnchors.has(m.anchor)){const p=fr.getPose(m.anchor.anchorSpace,ref);if(p)m.mat=new Float32Array(p.transform.matrix)}
+ // chegar perto pega a moeda
+ const vp=pose.transform.position;
+ if(modo==='procurar')for(const m of moedas){if(m.ok)continue;const c=posMoeda(m);if(Math.hypot(c[0]-vp.x,c[1]-vp.y,c[2]-vp.z)<.38)pegar(m)}
+ if(modo==='pai')msg(ultimoHit?(moedas.length?`${moedas.length} escondida${moedas.length>1?'s':''}. Aponte e toque em Esconder.`:'Achei! Toque em "Esconder moeda aqui"'):'Mexa o celular devagar para ele achar o chão e os móveis');
+ for(const v of pose.views){const vpt=layer.getViewport(v);gl.viewport(vpt.x,vpt.y,vpt.width,vpt.height);gl.uniformMatrix4fv(loc.P,false,v.projectionMatrix);gl.uniformMatrix4fv(loc.V,false,v.transform.inverse.matrix);gl.uniform3f(loc.olho,vp.x,vp.y,vp.z);
+  if(modo==='pai'&&ultimoHit){const hm=ultimoHit.getPose(ref).transform.matrix;desenha(malhas.anel,M4.mul(hm,M4.scale(1+Math.sin(tt*4)*.06)),[1,1,1],.9,0)}
+  for(const m of moedas){if(m.ok)continue;const pulo=.12+Math.sin(tt*2.4+m.fase)*.025;
+   const base=M4.mul(m.mat,M4.mul(M4.trans(0,pulo,0),M4.rotY(tt*2.2+m.fase)));const em_pe=M4.mul(base,M4.rotX(Math.PI/2));const a=modo==='pai'?.55:1;
+   desenha(malhas.moeda,em_pe,GOLD,a,1.2);desenha(malhas.estrela,M4.mul(em_pe,M4.trans(0,.009,0)),GOLD2,a,.6);desenha(malhas.estrela,M4.mul(em_pe,M4.trans(0,-.009,0)),GOLD2,a,.6);
+   if(modo==='procurar')desenha(malhas.anel,M4.mul(m.mat,M4.scale(.7+Math.sin(tt*3+m.fase)*.08)),GOLD2,.35,0)}
+  for(const e of efeitos){const k=e.t;for(let i=0;i<10;i++){const a=i*.628+k*2;const M=M4.mul(M4.trans(e.p[0]+Math.cos(a)*k*.5,e.p[1]+k*.4-k*k*.6,e.p[2]+Math.sin(a)*k*.5),M4.scale(.25*(1-k)));desenha(malhas.moeda,M,GOLD2,1-k,1)}}}
+ efeitos.forEach(e=>e.t+=1/60);efeitos=efeitos.filter(e=>e.t<1)}
+</script>
+</body>
+</html>

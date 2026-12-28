@@ -167,6 +167,7 @@ $('#bProntoPai').onclick=()=>{if(!MOEDAS.length){$('#dica').textContent='Esconda
 segurar($('#casa'),()=>{desligaCamera();location.href='../'});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)desligaCamera();else if(modo!=='inicio')ligaCamera()});
 $('#dica').style.display='none';atualizaPlacar();
+(async()=>{try{if(!location.search.includes('simples')&&navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar'))location.replace('ar.html')}catch(e){}})();
 window.__m={get M(){return MOEDAS},get F(){return F},set ori(v){ori=v},get modo(){return modo},projeta};
 </script>
 </body>
