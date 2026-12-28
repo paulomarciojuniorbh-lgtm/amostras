@@ -46,7 +46,7 @@ button{font-family:inherit;cursor:pointer}
 #missao{position:absolute;top:88px;left:50%;transform:translateX(-50%);background:#fff;color:#3b2f2a;border:3px solid #5a4b45;border-radius:14px;padding:5px 13px;font-weight:700;font-size:14px;max-width:50%;text-align:center}
 #missao.alerta{background:#ffd6d0}
 #stage{background:rgba(20,10,40,.6);color:#fff;border-radius:14px;padding:6px 10px;font-size:12px;font-weight:700;text-align:right}
-#btns{position:absolute;right:12px;bottom:14px;display:grid;grid-template-columns:repeat(2,74px);gap:10px}
+#btns{position:absolute;right:12px;bottom:14px;display:grid;grid-template-columns:repeat(3,74px);gap:10px}
 .cb{width:74px;height:74px;border-radius:50%;border:3px solid rgba(0,0,0,.28);background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.55),transparent 46%),var(--c);font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);box-shadow:0 4px 0 rgba(0,0,0,.3);padding:0;line-height:1.1}
 .cb:active,.cb.on{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
 .cb.off{filter:grayscale(.9) brightness(.75)}
@@ -69,7 +69,8 @@ button{font-family:inherit;cursor:pointer}
 .ctl{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;text-align:left;font-size:15px;margin:8px 0}
 .ctl b{background:#3b2f2a;color:#fff;border-radius:8px;padding:2px 8px;font-size:13px;white-space:nowrap;align-self:center}
 @media (max-width:640px){#tabs button{font-size:10px;padding:6px 6px}#bars{grid-template-columns:auto 64px;font-size:10px;padding:5px 8px;gap:3px 6px}#stage{font-size:11px;padding:4px 8px}#trip{top:150px;width:62%;left:auto;right:8px;transform:none;height:26px}#trip i{width:18px;height:18px;margin-left:-9px;top:4px}#trip .ln{top:11px}#missao{top:180px;left:auto;right:8px;transform:none;max-width:62%;font-size:12px;padding:4px 10px}}
-@media (max-height:420px){.cb{width:62px;height:62px;font-size:12px}#btns{grid-template-columns:repeat(2,62px)}}
+@media (max-width:640px) and (min-height:421px){#btns{grid-template-columns:repeat(2,74px)}#bAtk{grid-column:2!important;grid-row:auto!important}}
+@media (max-height:420px){.cb{width:62px;height:62px;font-size:12px}#btns{grid-template-columns:repeat(3,62px)}}
 </style>
 </head>
 <body>
@@ -89,6 +90,7 @@ button{font-family:inherit;cursor:pointer}
   <div id="missao"></div>
   <div id="dirC" style="position:absolute;top:52px;right:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px"><div id="stage"></div><button id="som" style="width:42px;height:42px;border-radius:50%;border:none;background:rgba(20,10,40,.6);color:#fff;font-size:12px;font-weight:800">Som</button></div>
   <div id="btns">
+    <button class="cb" id="bAtk" style="--c:#9b3fd6;grid-column:1;grid-row:1 / span 2;align-self:center">Atacar</button>
     <button class="cb" id="bPul" style="--c:#2f8be8">Pular</button>
     <button class="cb" id="bCor" style="--c:#e8553c">Correr</button>
     <button class="cb" id="bAcao" style="--c:#3fa94a">Ação</button>
@@ -594,7 +596,7 @@ $('#bComecar').onclick=()=>{if(!esc.sexo){toast('Escolha fêmea ou macho');retur
 let AC,somOn=LS.get('la2_som',true);
 function audioOn(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{})}
 function bip(f,d=.12,t='sine',v=.12,f2){if(!AC||!somOn)return;try{const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=t;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+d+.02)}catch(e){}}
-const SFX={comer:()=>bip(420,.09,'square',.05,640),beber:()=>bip(300,.12,'sine',.08,500),dano:()=>bip(200,.3,'sawtooth',.08,90),festa:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>bip(f,.18,'triangle',.1),i*110)),pulo:()=>bip(330,.12,'triangle',.06,520),rugir:()=>{bip(110,.5,'sawtooth',.12,70);bip(160,.4,'square',.04,90)},alerta:()=>bip(880,.08,'square',.05),raio:()=>bip(80,.5,'sawtooth',.12,40),pegar:()=>bip(660,.08,'triangle',.08,880)};
+const SFX={comer:()=>bip(420,.09,'square',.05,640),beber:()=>bip(300,.12,'sine',.08,500),dano:()=>bip(200,.3,'sawtooth',.08,90),festa:()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>bip(f,.18,'triangle',.1),i*110)),pulo:()=>bip(330,.12,'triangle',.06,520),rugir:()=>{bip(110,.5,'sawtooth',.12,70);bip(160,.4,'square',.04,90)},alerta:()=>bip(880,.08,'square',.05),raio:()=>bip(80,.5,'sawtooth',.12,40),pegar:()=>bip(660,.08,'triangle',.08,880),golpe:()=>{bip(150,.12,'sawtooth',.1,60);bip(900,.05,'square',.04,300)},vitoria:()=>[392,523,659].forEach((f,i)=>setTimeout(()=>bip(f,.14,'square',.07),i*90))};
 function sfx(k){if(SFX[k])SFX[k]()}
 
 // ================= SONS DA NATUREZA =================
@@ -742,7 +744,7 @@ function gerar(){
  else if(k==='mar'){w.parY=groundAt(px)-120}
  else{let x2=px;while(waterAt(x2))x2+=60;w.parX=x2;w.parY=groundAt(x2)}
  return w}
-function mkEn(id,x,y,o={}){const s=SP[id];const e={sp:s,id,x,y,vx:0,vy:0,dir:1,home:x,st:'pat',t:Math.random()*3,cd:0,scared:0,ph:Math.random()*6,gu:0,ct:0,onG:1,alert:0,tv:0,tvy:0};if(typeof o.home==='number')e.home=o.home;return Object.assign(e,o,typeof o.home==='object'?{home:o.home}:{})}
+function mkEn(id,x,y,o={}){const s=SP[id];const hm=Math.round((s.t==='snake'?25:s.t==='croc'?90:40+s.L*.7)*(s.forte?1.3:1));const e={hp:hm,hpMax:hm,hurt:0,sp:s,id,x,y,vx:0,vy:0,dir:1,home:x,st:'pat',t:Math.random()*3,cd:0,scared:0,ph:Math.random()*6,gu:0,ct:0,onG:1,alert:0,tv:0,tvy:0};if(typeof o.home==='number')e.home=o.home;return Object.assign(e,o,typeof o.home==='object'?{home:o.home}:{})}
 
 // ================= JOGO =================
 const STG=[0,6,16],SCL=[.55,.78,1];
@@ -762,10 +764,10 @@ function ajuda(){const s=P.s,k=W.cen;
  const dicas=W.bio==='deserto'&&!s.climb?'Esconda-se nos arbustos secos e beba sempre que achar um oásis.':k==='terra'?(s.climb?'Suba nas árvores (joystick para cima, perto do tronco) para fugir.':'Esconda-se parando dentro dos arbustos, ou atravesse um rio: muitos predadores não nadam.'):k==='mar'?(s.air?'Você precisa subir até a superfície para respirar!':'Esconda-se em corais, anêmonas e cavernas parando dentro deles.'):'Segure Voar para bater as asas. Pouse nos galhos para descansar e esconda-se nas copas.';
  const lista=s.en.map(e=>SP[e].n.toLowerCase()).join(', ');
  const extra=W.bio==='deserto'?'<p><b>Deserto:</b> a sede aumenta rápido. Procure os oásis com palmeiras. Quando a sede baixar, uma seta azul mostra a água mais perto.</p>':W.bio==='neve'?'<p><b>Neve:</b> o frio dá muita fome e o gelo escorrega. Coma sempre que puder.</p>':W.bio==='dino'?'<p><b>Era dos Dinossauros:</b> o T. rex e os raptores caçam em todo lugar. Fique perto dos arbustos e da água.</p>':'<p>Quando a sede baixar, uma seta azul mostra a água mais perto.</p>';
- modal(`<h3>Como jogar</h3><div class="ctl"><b>Joystick</b><span>Arraste o dedo na tela para ${k==='mar'?'nadar':k==='ar'?'voar':'andar'}</span><b>${$('#bPul').textContent}</b><span>${k==='ar'?'Bater as asas':k==='mar'?'Impulso rápido':'Pular obstáculos'}</span><b>Correr</b><span>Segure para ir mais rápido (gasta energia)</span><b>Ação</b><span>Comer, beber, subir, pegar galhos</span><b>${$('#bRug').textContent}</b><span>Assustar inimigos (quando adulto)</span></div><p><b>Dica:</b> ${dicas}</p><p>Cuidado com: ${lista}${k==='terra'?', cobras, espinhos e crocodilos nos rios':k==='mar'?', águas-vivas e redes':', tempestades e ventos'}.</p>${extra}`,[['Vamos lá!',null]])}
+ modal(`<h3>Como jogar</h3><div class="ctl"><b>Joystick</b><span>Arraste o dedo na tela para ${k==='mar'?'nadar':k==='ar'?'voar':'andar'}</span><b>${$('#bPul').textContent}</b><span>${k==='ar'?'Bater as asas':k==='mar'?'Impulso rápido':'Pular obstáculos'}</span><b>Correr</b><span>Segure para ir mais rápido (gasta energia)</span><b>Ação</b><span>Comer, beber, subir, pegar galhos</span><b>Atacar</b><span>Lutar contra o inimigo perto de você. A barrinha em cima dele mostra a vida. Quanto maior e mais forte seu animal, mais dano ele dá</span><b>${$('#bRug').textContent}</b><span>Assustar inimigos (quando adulto)</span></div><p><b>Dica:</b> ${dicas}</p><p>Cuidado com: ${lista}${k==='terra'?', cobras, espinhos e crocodilos nos rios':k==='mar'?', águas-vivas e redes':', tempestades e ventos'}.</p>${extra}`,[['Vamos lá!',null]])}
 
-const K={};let jumpQ=0,runH=0,acaoQ=0,rugQ=0,pulH=0;
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!K[k]){if(k===' ')jumpQ=1;if(k==='e'||k==='enter')acaoQ=1;if(k==='r')rugQ=1}K[k]=true;if(k==='shift')runH=1;if(k===' ')pulH=1});
+const K={};let jumpQ=0,runH=0,acaoQ=0,rugQ=0,pulH=0,atkQ=0;
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!K[k]){if(k===' ')jumpQ=1;if(k==='e'||k==='enter')acaoQ=1;if(k==='r')rugQ=1;if(k==='f'||k==='x')atkQ=1}K[k]=true;if(k==='shift')runH=1;if(k===' ')pulH=1});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();K[k]=false;if(k==='shift')runH=0;if(k===' ')pulH=0});
 const joy={id:null,ox:0,oy:0,dx:0,dy:0},jb=$('#jb'),jk=$('#jk');
 cv.addEventListener('pointerdown',e=>{if(pausa||!P||joy.id!==null)return;audioOn();joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.dx=joy.dy=0;jb.style.left=e.clientX+'px';jb.style.top=e.clientY+'px';jb.classList.add('on')});
@@ -776,7 +778,7 @@ function holdBtn(el,on,off){el.addEventListener('pointerdown',e=>{e.preventDefau
 holdBtn($('#bPul'),()=>{jumpQ=1;pulH=1},()=>pulH=0);
 holdBtn($('#bCor'),()=>runH=1,()=>runH=0);
 holdBtn($('#bAcao'),()=>acaoQ=1);
-holdBtn($('#bRug'),()=>rugQ=1);
+holdBtn($('#bRug'),()=>rugQ=1);holdBtn($('#bAtk'),()=>atkQ=1);
 $('#som').onclick=()=>{somOn=!somOn;LS.set('la2_som',somOn);$('#som').style.opacity=somOn?1:.45;if(!somOn)ambStop();else{audioOn();if(W)ambStart()}};
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{audioOn();bip(660,.05,'triangle',.07);aba(b.dataset.tab)});
 
@@ -790,7 +792,8 @@ function reviver(){const c=P.ck;P.x=c.x;P.y=W.cen==='terra'?groundAt(c.x):c.y;P.
  W.en.forEach(e=>{if(Math.abs(e.x-P.x)<700&&e.sp.t!=='croc'&&e.sp.t!=='moray'&&e.sp.t!=='snake'){e.x=clamp(P.x+sgn(e.x-P.x||1)*900,50,W.L-50);if(typeof e.home==='number')e.home=e.x;e.st='pat';e.scared=0;if(W.cen==='terra'&&e.sp.t==='quad')e.y=groundAt(e.x)}});
  if(P.fase==='proteger'){P.ovos=3;P.protT=45;W.en=W.en.filter(e=>!e.raid)}}
 function comer(f){const big=['presa','rato','peixe','peixinho','caranguejo'].includes(f.type);const v=big?34:24;P.fome=Math.min(100,P.fome+v);sfx('comer');fxT(f.x,f.y-30,'+ comida','#ffd27a');
- if(P.stage<2){P.xp+=big?2:1;const ns=P.xp>=STG[2]?2:P.xp>=STG[1]?1:0;if(ns>P.stage){P.stage=ns;sfx('festa');if(ns===1)toast(`${P.nome} cresceu!<small>Agora é jovem. Continue comendo para virar adulto.</small>`,3000);else{toast(`${P.nome} virou adulto!<small>Agora procure um par: siga a seta vermelha.</small>`,3600);P.fase='par';P.ck=ckSave()}}}}
+ if(P.stage<2){P.xp+=big?2:1;crescer()}}
+function crescer(){{const ns=P.xp>=STG[2]?2:P.xp>=STG[1]?1:0;if(ns>P.stage){P.stage=ns;sfx('festa');if(ns===1)toast(`${P.nome} cresceu!<small>Agora é jovem. Continue comendo para virar adulto.</small>`,3000);else{toast(`${P.nome} virou adulto!<small>Agora procure um par: siga a seta vermelha.</small>`,3600);P.fase='par';P.ck=ckSave()}}}}
 
 function upd(dt){
  const s=P.s,k=W.cen;P.inv=Math.max(0,P.inv-dt);shake=Math.max(0,shake-dt);P.dashCd=Math.max(0,P.dashCd-dt);P.rugCd=Math.max(0,P.rugCd-dt);
@@ -819,7 +822,12 @@ function upd(dt){
  if(acaoQ&&!P.dead&&P.stuck<=0){if(near)fazAcao(near);else bip(220,.06,'square',.04)}
  for(const f of W.foods)if(f.on&&['presa','rato','peixe','peixinho','caranguejo','inseto'].includes(f.type)&&Math.hypot(P.x+P.dir*L*.3-f.x,P.y-L*.25-f.y+(k==='mar'?L*.25:0))<L*.45+18){f.on=0;f.t=25;comer(f)}
  if(rugQ&&!P.dead){if(P.stage<2&&!s.forte){toast('Só adultos conseguem assustar inimigos',1400)}else if(P.rugCd>0||P.en<25){toast('Sem fôlego... espere um pouco',1200)}else{P.rugCd=3.5;P.en-=25;voz(s.voz,1,0);shake=.2;W.fx.push({x:P.x,y:P.y-L*.4,t:'',ring:1,v:1});let n=0;for(const e of W.en){if(Math.hypot(e.x-P.x,e.y-P.y)<(260+L)&&e.sp.t!=='snake'){e.scared=5;e.st='pat';n++}}if(n)toast('Os inimigos fugiram!',1200)}}
- jumpQ=0;acaoQ=0;rugQ=0;
+ P.atkCd=Math.max(0,(P.atkCd||0)-dt);
+ if(W.resp)for(const r of W.resp){r.t-=dt;if(r.t<=0){r.t=1e9;let x=P.x+(Math.random()<.5?-1:1)*rnd(1300,1800);x=clamp(x,100,W.L-100);if(LANDS.has(W.bio)&&waterAt(x)){r.t=2;continue}const sp=SP[r.id];const y=sp.t==='quad'?groundAt(x):k==='mar'?rnd(300,800):rnd(150,300);W.en.push(mkEn(r.id,x,y));r.done=1}}
+ if(W.resp)W.resp=W.resp.filter(r=>!r.done);
+ W.en=W.en.filter(e=>!e.dead);
+ if(atkQ&&!P.dead)atacar(s,L);
+ jumpQ=0;acaoQ=0;rugQ=0;atkQ=0;
  for(const e of W.en)updEn(e,dt,L);
  perigos(dt,L);
  fases(dt,L);
@@ -905,11 +913,30 @@ function fazAcao(a){const L=pr();
  else if(a.t==='pegar'){a.m.got=1;P.carry=a.m;sfx('pegar');toast('Leve até o ninho (seta amarela)',1400)}
  else if(a.t==='entregar'){P.carry=null;P.mat++;sfx('festa');fxT(P.ninho.x,P.ninho.y-40,`${P.mat}/3`,'#fff');
   if(P.mat>=3){P.fase='proteger';P.ovos=3;P.protT=45;P.wave=2;P.ck=ckSave();toast(`${eggW(1)} no ninho!<small>Fique perto e proteja por 45 segundos. Use ${$('#bRug').textContent} para espantar os predadores.</small>`,4500)}else toast(`Falta${3-P.mat>1?'m':''} ${3-P.mat}`,1200)}}
+function forca(s){const st=[.45,.72,1][P.stage];const caca=s.diet.some(d=>['presa','peixinho','rato','peixe'].includes(d));let f=(10+s.L*.13)*(s.forte?1.5:caca?1:.6);if(s.horn||s.frill||s.plates||s.orix||s.antlerAll)f*=1.2;return Math.round(clamp(f*st,4,48))}
+function atacar(s,L){if(P.atkCd>0)return;if(P.en<6){toast('Sem energia para lutar... descanse',1200);return}
+ let alvo=null,best=1e9;for(const e of W.en){if(e.dead)continue;if(e.sp.t==='moray'&&e.out<.5)continue;if(e.sp.t==='croc'&&!e.lunge)continue;
+  const dx=e.x-P.x,dy=Math.abs((e.y-(e.sp.t==='bird'?0:0))-P.y),r=(L+e.sp.L)*.55+30;if(Math.abs(dx)<r&&dy<70+L*.5+(e.sp.L*.3)){const d=Math.abs(dx)+dy;if(d<best){best=d;alvo=e}}}
+ P.atkCd=.55;P.en-=6;
+ if(!alvo){P.vx+=P.dir*160;sfx('pulo');return}
+ P.dir=sgn(alvo.x-P.x)||P.dir;P.vx+=P.dir*220;
+ const f=Math.round(forca(s)*rnd(.85,1.15));alvo.hp-=f;alvo.hurt=.25;shake=.15;sfx('golpe');
+ fxT(alvo.x,alvo.y-(alvo.sp.t==='quad'?alturaTopo(alvo.sp,1):alvo.sp.L*.4)-20,'-'+f,'#ff6a6a');
+ if(alvo.sp.t==='quad'||alvo.sp.t==='shark'||alvo.sp.t==='cet'||alvo.sp.t==='bird'){alvo.vx=P.dir*420;if(alvo.sp.t==='quad'&&alvo.onG){alvo.vy=-260;alvo.onG=0}}
+ if(alvo.hp<=0){alvo.dead=1;sfx('vitoria');const big=alvo.hpMax>=80;toast(`Você venceu ${art(alvo.sp)}!`+(s.diet.includes('presa')||s.diet.includes('peixinho')?'<small>E ainda ganhou comida</small>':''),1800);
+  if(s.diet.includes('presa')||s.diet.includes('peixinho')||s.diet.includes('rato'))P.fome=Math.min(100,P.fome+25);
+  if(P.stage<2){P.xp+=big?1:0;crescer()}
+  W.fx.push({x:alvo.x,y:alvo.y-30,t:'',ring:1,v:1});
+  if(!alvo.raid&&['quad','bird','shark','cet'].includes(alvo.sp.t))(W.resp=W.resp||[]).push({id:alvo.id,t:50});return}
+ if(alvo.hp<alvo.hpMax*.3){alvo.scared=4;alvo.st='pat';fxT(alvo.x,alvo.y-60,'fugiu!','#fff')}
+ else{if(alvo.sp.t==='quad')alvo.st='caca';alvo.gu=0;
+  if(!P.dica1&&alvo.hpMax>forca(s)*6){P.dica1=1;toast(`${alvo.sp.n} é muito forte para você!<small>Melhor fugir ou se esconder</small>`,2200)}}}
+function art(sp){const f=/a$|ena$|ção$|cobra|serpente|orca|moreia|onça|águia|água/i.test(sp.n.split(/[ -]/)[0]);return(f?'a ':'o ')+sp.n.toLowerCase()}
 function ehOvo(){return!!(P.s.ovo||P.s.t==='bird')}
 function eggW(cap){return cap?(ehOvo()?'Três ovos':'Três filhotes'):(ehOvo()?'os ovos':'os filhotes')}
 function visivel(e){if(P.hidden===1)return Math.hypot(e.x-P.x,e.y-P.y)<60;if(P.hidden===2)return!!e.sp.climb;return true}
 function updEn(e,dt,L){
- const s=e.sp;e.ph+=dt*(3+Math.abs(e.vx)/60);e.cd=Math.max(0,e.cd-dt);e.scared=Math.max(0,e.scared-dt);e.gu=Math.max(0,e.gu-dt);
+ const s=e.sp;e.hurt=Math.max(0,e.hurt-dt);e.ph+=dt*(3+Math.abs(e.vx)/60);e.cd=Math.max(0,e.cd-dt);e.scared=Math.max(0,e.scared-dt);e.gu=Math.max(0,e.gu-dt);
  if(Math.abs(e.x-P.x)>2200&&!e.raid)return;
  let tx=P.x,ty=P.y;const raidN=e.raid&&P.ninho&&Math.hypot(P.x-e.x,P.y-e.y)>260;
  if(raidN){tx=P.ninho.x;ty=P.ninho.y}
@@ -1114,6 +1141,8 @@ function draw(){
   else if(s.t==='moray'){if(e.out>.05)drawFish(s,e.x,e.y,e.dir,e.ph,e.out*.9+.1,1)}
   else if(s.t==='quad')drawQuad(s,'m',e.x,e.y,e.dir,e.ph,mv,1,e.onG?'stand':'jump');
   else drawFish(s,e.x,e.y,e.dir,e.ph,1,mv);
+  if(e.hp<e.hpMax&&(s.t!=='croc'||e.lunge)&&(s.t!=='moray'||e.out>.3)){const bw=Math.max(50,s.L*.5),by=e.y-(s.t==='quad'?alturaTopo(s,1):s.L*.4)-34;cx.fillStyle='rgba(0,0,0,.55)';cx.fillRect(e.x-bw/2-2,by-2,bw+4,10);cx.fillStyle=e.hp/e.hpMax>.5?'#5ad15a':e.hp/e.hpMax>.3?'#f2c21f':'#ff4a4a';cx.fillRect(e.x-bw/2,by,bw*Math.max(0,e.hp/e.hpMax),6)}
+  if(e.hurt>0){cx.fillStyle=`rgba(255,40,40,${e.hurt*1.6})`;cx.beginPath();cx.arc(e.x,e.y-(s.t==='quad'?alturaTopo(s,1)*.5:0),s.L*.45,0,7);cx.fill()}
   if((e.st==='caca'||e.st==='mergulho'||e.lunge)&&e.scared<=0){cx.fillStyle='#ff3a3a';cx.font=`bold ${Math.round(26/S)}px system-ui`;cx.textAlign='center';cx.fillText('!',e.x,e.y-(s.t==='quad'?alturaTopo(s,1):s.L*.4)-12)}}
  if(P.fase==='crescer'||P.fase==='par'||P.par){const px=P.par?P.par.x:W.parX,py=P.par?P.par.y:W.parY;if(inV(px)){const ps=P.sex==='f'?'m':'f';drawAnimal(P.s,ps,px,py,-1,now*3,0,1,k==='ar'?'stand':'stand');nameTag((P.par?P.par.nome:'?')+(ps==='f'?' ♀':' ♂'),px,py-alturaTopo(P.s,1)-14,'#ffd0e0')}}
  for(const f of P.fil)if(inV(f.x)){const pose=k==='ar'?(Math.abs(f.y-groundAt(f.x))<5?'stand':'fly'):'stand';drawAnimal(P.s,'f',f.x,f.y,f.dir,f.ph,clamp(Math.abs(f.vx)/150,0,1.2),SCL[0]*.75,pose,0);if(f.perdido)nameTag(f.nome+'!',f.x,f.y-40,'#ffb0b0')}
@@ -1156,7 +1185,7 @@ function atualizaHud(){if(!P)return;const s=P.s,k=W.cen;
  const mm=missao();const m=$('#missao');if(m.textContent!==mm[0])m.textContent=mm[0];m.classList.toggle('alerta',!!mm[1]);
  $('#stage').innerHTML=`${s.n}<br>${['filhote','jovem','adulto'][P.stage]}${P.hidden?' · escondido':''}`;
  const ac=$('#bAcao');const al=P.acao?P.acao.l:'Ação';if(ac.textContent!==al)ac.textContent=al;ac.classList.toggle('off',!P.acao);
- $('#bRug').classList.toggle('off',P.rugCd>0||(P.stage<2&&!s.forte));$('#bCor').classList.toggle('off',P.en<5);
+ $('#bRug').classList.toggle('off',P.rugCd>0||(P.stage<2&&!s.forte));$('#bCor').classList.toggle('off',P.en<5);$('#bAtk').classList.toggle('off',P.atkCd>0||P.en<6);
  const tr=$('#trip');if(!tripEls){tripEls={};for(const [id,c,l] of [['par','#ff4f7a','♥'],['casa','#e2a400','★'],['eu','#3f7fe8','']]){const e=document.createElement('i');e.style.background=c;e.textContent=l;tr.appendChild(e);tripEls[id]=e}}
  tripEls.eu.style.left=(P.x/W.L*100)+'%';tripEls.par.style.left=((P.ninho?P.ninho.x:W.parX)/W.L*100)+'%';tripEls.casa.style.left=(W.home/W.L*100)+'%'}
 
@@ -1189,7 +1218,7 @@ function loop(n){const dt=Math.min(.05,Math.max(0,(n-last)/1000));last=n;now=n/1
  requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{last=performance.now()});
-window.__t={get P(){return P},get W(){return W},SP,esc,iniciar,vitoria,fecha,aba,get pausa(){return pausa}};
+window.__t={get P(){return P},get W(){return W},SP,mkEn,esc,iniciar,vitoria,fecha,aba,get pausa(){return pausa}};
 }
 </script>
 </body>
