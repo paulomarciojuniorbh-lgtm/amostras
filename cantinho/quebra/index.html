@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Quebra-cabeça</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:ui-rounded,"Nunito",system-ui,sans-serif;touch-action:none}
+body{background:radial-gradient(circle at 80% 10%,#fff3b0 0,transparent 40%),linear-gradient(160deg,#ffd6a5,#fdffb6 50%,#caffbf)}
+#top{position:fixed;top:0;left:0;right:0;height:84px;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top));z-index:5}
+.rb{width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:#ff8c42;box-shadow:0 5px 0 rgba(0,0,0,.18);display:grid;place-items:center;position:relative;cursor:pointer;flex:none}
+.rb svg{width:34px;height:34px}
+.rb.seg::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:6px solid #fff;border-right-color:transparent;animation:gira .65s linear}
+@keyframes gira{to{transform:rotate(360deg)}}
+#niv{display:flex;gap:10px}
+#niv button{width:58px;height:58px;border-radius:16px;border:4px solid #fff;background:#ffd23f;box-shadow:0 4px 0 rgba(0,0,0,.15);display:grid;gap:3px;padding:9px}
+#niv button i{background:#7a4a00;border-radius:3px;display:block}
+#niv button.on{background:#3bceac;transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.15)}
+#escolha{position:fixed;inset:84px 0 0 0;display:grid;place-content:center;gap:16px;padding:14px}
+#escolha button{border:5px solid #fff;border-radius:24px;background:#fff center/cover;box-shadow:0 6px 0 rgba(0,0,0,.15);width:var(--tw);height:calc(var(--tw)*.75);cursor:pointer}
+#escolha button:active{transform:scale(.95)}
+#jogo{position:fixed;inset:84px 0 0 0;display:none}
+#tab{position:absolute;border-radius:18px;border:6px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.15);background:#fff center/100% 100% no-repeat;overflow:hidden}
+#tab::before{content:"";position:absolute;inset:0;background:rgba(255,255,255,.72)}
+.vaga{position:absolute;border:3px dashed rgba(0,0,0,.18);border-radius:10px}
+.pc{position:absolute;border-radius:12px;border:4px solid #fff;box-shadow:0 6px 12px rgba(0,0,0,.25);background-repeat:no-repeat;cursor:grab;touch-action:none;transition:transform .15s}
+.pc.arr{transform:scale(1.08);z-index:20;cursor:grabbing;transition:none}
+.pc.ok{border-color:transparent;box-shadow:none;border-radius:0;transition:left .2s,top .2s}
+.pc.volta{transition:left .35s cubic-bezier(.3,1.4,.5,1),top .35s cubic-bezier(.3,1.4,.5,1)}
+#fim{position:fixed;inset:0;display:none;place-items:center;z-index:30;pointer-events:none}
+#fim.on{display:grid}
+#denovo{pointer-events:auto;width:150px;height:150px;border-radius:50%;border:8px solid #fff;background:#3bceac;box-shadow:0 8px 0 rgba(0,0,0,.18);display:grid;place-items:center;animation:bate 1.2s infinite;margin-top:46vh}
+#denovo svg{width:76px;height:76px}
+@keyframes bate{50%{transform:scale(1.08)}}
+#tab.pronto{animation:pula .7s}
+@keyframes pula{40%{transform:scale(1.06)}}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="rb" id="casa" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg></div>
+  <div id="niv"></div>
+  <div class="rb" id="outra" style="background:#4d96ff;visibility:hidden" aria-label="Escolher outro"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg></div>
+</div>
+<div id="escolha"></div>
+<div id="jogo"><div id="tab"></div></div>
+<div id="fim"><button id="denovo" aria-label="Outro"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button></div>
+<script src="../kit.js"></script>
+<script>
+const NIV=[[2,1],[2,2],[3,2],[3,3]];
+const $=s=>document.querySelector(s);
+let nivel=LSK.get('qc_nivel',0),bicho=null,pecas=[],certas=0,geo=null;
+botaoCasa($('#casa'),'../');
+NIV.forEach(([c,r],i)=>{const b=document.createElement('button');b.style.gridTemplateColumns=`repeat(${c},1fr)`;b.innerHTML='<i></i>'.repeat(c*r);b.setAttribute('aria-label',(c*r)+' peças');b.onclick=()=>{SOM.pop();nivel=i;LSK.set('qc_nivel',i);marca();if(bicho)comeca(bicho)};$('#niv').appendChild(b)});
+function marca(){document.querySelectorAll('#niv button').forEach((b,i)=>b.classList.toggle('on',i===nivel))}
+$('#outra').onclick=()=>{SOM.pop();escolher()};
+function escolher(){$('#fim').classList.remove('on');$('#jogo').style.display='none';$('#outra').style.visibility='hidden';const e=$('#escolha');e.style.display='grid';e.innerHTML='';
+ const ids=Object.keys(BICHOS).sort(()=>Math.random()-.5).slice(0,6);
+ const W=innerWidth-28,H=innerHeight-84-28,land=W>H;const c=land?3:2,r=land?2:3;const tw=Math.floor(Math.min((W-16*(c-1))/c,((H-16*(r-1))/r)/.75));
+ e.style.gridTemplateColumns=`repeat(${c},var(--tw))`;e.style.setProperty('--tw',tw+'px');
+ ids.forEach(id=>{const b=document.createElement('button');b.style.backgroundImage=`url(../img/${id}.jpg)`;b.setAttribute('aria-label',BICHOS[id].n);b.onclick=()=>{SOM.pop();somBicho(id);fala(nomeBicho(id));comeca(id)};e.appendChild(b)})}
+function comeca(id){bicho=id;$('#fim').classList.remove('on');$('#escolha').style.display='none';const j=$('#jogo');j.style.display='block';$('#outra').style.visibility='visible';
+ const tab=$('#tab');tab.classList.remove('pronto');tab.innerHTML='';[...j.querySelectorAll('.pc')].forEach(p=>p.remove());
+ const [c,r]=NIV[nivel];const W=j.clientWidth,H=j.clientHeight,land=W>H*1.05;
+ // tabuleiro 4:3 + bandeja
+ let tw,th,tx,ty,bandeja;
+ if(land){tw=Math.min(W*.6,(H-30)*4/3);th=tw*.75;tx=20;ty=(H-th)/2;bandeja={x:tx+tw+24,y:14,w:W-(tx+tw+24)-14,h:H-28}}
+ else{tw=Math.min(W-28,(H*.55)*4/3);th=tw*.75;tx=(W-tw)/2;ty=10;bandeja={x:14,y:ty+th+20,w:W-28,h:H-(ty+th+20)-14}}
+ Object.assign(tab.style,{left:tx+'px',top:ty+'px',width:tw+'px',height:th+'px',backgroundImage:`url(../img/${id}.jpg)`});
+ const bw=6,iw=tw-bw*2,ih=th-bw*2,pw=iw/c,ph=ih/r;geo={tx:tx+bw,ty:ty+bw,pw,ph,iw,ih};
+ for(let y=0;y<r;y++)for(let x=0;x<c;x++){const v=document.createElement('div');v.className='vaga';Object.assign(v.style,{left:(x*pw)+'px',top:(y*ph)+'px',width:pw+'px',height:ph+'px'});tab.appendChild(v)}
+ // peças na bandeja (menores se não couberem)
+ const n=c*r;let sc=1;const fit=()=>{const cols=Math.max(1,Math.floor((bandeja.w+12)/(pw*sc+12)));return Math.ceil(n/cols)*(ph*sc+12)<=bandeja.h+12};while(!fit()&&sc>.45)sc-=.05;
+ const cols=Math.max(1,Math.floor((bandeja.w+12)/(pw*sc+12)));const ordem=[...Array(n).keys()].sort(()=>Math.random()-.5);
+ const rowsUsed=Math.ceil(n/cols),offY=bandeja.y+Math.max(0,(bandeja.h-rowsUsed*(ph*sc+12))/2),usedCols=Math.min(cols,n),offX=bandeja.x+Math.max(0,(bandeja.w-usedCols*(pw*sc+12))/2);
+ pecas=[];certas=0;
+ ordem.forEach((k,i)=>{const gx=k%c,gy=Math.floor(k/c);const p=document.createElement('div');p.className='pc';
+  const casa={x:offX+(i%cols)*(pw*sc+12),y:offY+Math.floor(i/cols)*(ph*sc+12)};
+  const o={el:p,gx,gy,casa,sc,ok:false};pecas.push(o);
+  poe(o,casa.x,casa.y,sc);
+  p.style.backgroundImage=`url(../img/${id}.jpg)`;
+  arrastar(o);j.appendChild(p)})}
+function poe(o,x,y,sc){const {pw,ph,iw,ih}=geo;Object.assign(o.el.style,{left:x+'px',top:y+'px',width:(pw*sc)+'px',height:(ph*sc)+'px',backgroundSize:`${iw*sc}px ${ih*sc}px`,backgroundPosition:`${-o.gx*pw*sc}px ${-o.gy*ph*sc}px`})}
+function arrastar(o){const el=o.el;let dx=0,dy=0,id=null;
+ el.addEventListener('pointerdown',e=>{if(o.ok)return;e.preventDefault();audioOn();id=e.pointerId;el.setPointerCapture(id);el.classList.remove('volta');
+  // ao pegar, cresce para o tamanho real
+  const r=el.getBoundingClientRect(),j=$('#jogo').getBoundingClientRect();const fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+  poe(o,e.clientX-j.left-fx*geo.pw,e.clientY-j.top-fy*geo.ph,1);dx=fx*geo.pw;dy=fy*geo.ph;el.classList.add('arr');SOM.pop()});
+ el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const j=$('#jogo').getBoundingClientRect();el.style.left=(e.clientX-j.left-dx)+'px';el.style.top=(e.clientY-j.top-dy)+'px'});
+ const solta=e=>{if(e.pointerId!==id)return;id=null;el.classList.remove('arr');
+  const x=parseFloat(el.style.left),y=parseFloat(el.style.top),alvoX=geo.tx+o.gx*geo.pw,alvoY=geo.ty+o.gy*geo.ph;
+  if(Math.hypot(x-alvoX,y-alvoY)<Math.max(geo.pw,geo.ph)*.42){o.ok=true;el.classList.add('ok');poe(o,alvoX,alvoY,1);SOM.encaixe();certas++;if(certas===pecas.length)setTimeout(pronto,350)}
+  else{el.classList.add('volta');poe(o,o.casa.x,o.casa.y,o.sc)}};
+ el.addEventListener('pointerup',solta);el.addEventListener('pointercancel',solta)}
+function pronto(){const tab=$('#tab');tab.classList.add('pronto');pecas.forEach(p=>p.el.style.opacity=0);tab.style.setProperty('--x',1);tab.querySelectorAll('.vaga').forEach(v=>v.remove());tab.style.background=`#fff url(../img/${bicho}.jpg) center/100% 100% no-repeat`;tab.classList.add('cheio');
+ const st=document.createElement('style');st.textContent='#tab.cheio::before{display:none}';tab.appendChild(st);
+ SOM.festa();confete();somBicho(bicho);setTimeout(()=>fala(pick(['Muito bem!','Parabéns!','Você conseguiu!'])+' '+nomeBicho(bicho)+'!'),600);
+ if(nivel<2){nivel++;LSK.set('qc_nivel',nivel);marca()}
+ setTimeout(()=>$('#fim').classList.add('on'),1200)}
+$('#denovo').onclick=()=>{SOM.pop();escolher()};
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if($('#jogo').style.display==='block'&&certas<pecas.length)comeca(bicho);else if($('#escolha').style.display!=='none')escolher()},250)});
+marca();escolher();
+</script>
+</body>
+</html>

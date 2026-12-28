@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Pintar</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:ui-rounded,"Nunito",system-ui,sans-serif;touch-action:none}
+body{background:linear-gradient(160deg,#e0c3fc,#8ec5fc)}
+#top{position:fixed;top:0;left:0;right:0;height:84px;display:flex;align-items:center;gap:12px;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top));z-index:5}
+.rb{width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:#b15cff;box-shadow:0 5px 0 rgba(0,0,0,.18);display:grid;place-items:center;position:relative;cursor:pointer;flex:none}
+.rb svg{width:34px;height:34px}
+.rb.seg::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:6px solid #fff;border-right-color:transparent;animation:gira .65s linear}
+@keyframes gira{to{transform:rotate(360deg)}}
+.esp{flex:1}
+#escolha{position:fixed;inset:84px 0 0 0;display:grid;place-content:center;gap:16px;padding:14px}
+#escolha button{border:5px solid #fff;border-radius:22px;background:#fff;box-shadow:0 6px 0 rgba(0,0,0,.15);width:var(--tw);height:calc(var(--tw)*.75);padding:6px;cursor:pointer}
+#escolha button img{width:100%;height:100%;display:block}
+#escolha button:active{transform:scale(.95)}
+#jogo{position:fixed;inset:84px 0 0 0;display:none}
+#quadro{position:absolute;border:6px solid #fff;border-radius:18px;box-shadow:0 6px 0 rgba(0,0,0,.15);background:#fff;overflow:hidden;touch-action:none}
+#quadro canvas{position:absolute;inset:0;width:100%;height:100%}
+#linhas{pointer-events:none}
+#cores{position:absolute;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-content:center}
+#cores button{width:var(--cs);height:var(--cs);border-radius:50%;border:5px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.18);background:var(--c);cursor:pointer;flex:none}
+#cores button.on{transform:scale(1.18);box-shadow:0 0 0 5px rgba(0,0,0,.25),0 4px 0 rgba(0,0,0,.18)}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="rb" id="casa" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg></div>
+  <div class="rb" id="paginas" style="background:#4d96ff;visibility:hidden" aria-label="Outros desenhos"><svg viewBox="0 0 24 24" fill="#fff"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg></div>
+  <div class="esp"></div>
+  <div class="rb" id="limpar" style="background:#ff6b6b;visibility:hidden" aria-label="Apagar tudo (segure)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M6 7h12l-1 14H7zM9 3h6l1 2h4v2H4V5h4z"/></svg></div>
+  <div class="rb" id="salvar" style="background:#3bceac;visibility:hidden" aria-label="Guardar desenho (segure)"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 16l-5-5h3V4h4v7h3zM5 18h14v2H5z"/></svg></div>
+</div>
+<div id="escolha"></div>
+<div id="jogo"><div id="quadro"><canvas id="tinta"></canvas><canvas id="linhas"></canvas></div><div id="cores"></div></div>
+<script src="../kit.js"></script>
+<script>
+const $=s=>document.querySelector(s),CW=1200,CH=900;
+const CORES=['#ff3b3b','#ff8c1a','#ffd400','#5cd65c','#1aa34a','#36b5ff','#2a5bd7','#a259ff','#ff66c4','#8b5a2b','#111111','#ffffff'];
+/* desenhos para colorir (viewBox 800x600, contornos fechados) */
+const DES={
+sol:`<path d="M0 470 Q200 400 400 460 T800 450 V600 H0Z"/><circle cx="210" cy="200" r="95"/><g>${[...Array(10)].map((_,i)=>{const a=i*36*Math.PI/180,x1=210+Math.cos(a)*120,y1=200+Math.sin(a)*120,x2=210+Math.cos(a)*175,y2=200+Math.sin(a)*175,px=Math.cos(a+1.57)*16,py=Math.sin(a+1.57)*16;return`<path d="M${x1+px} ${y1+py} L${x2} ${y2} L${x1-px} ${y1-py}Z"/>`}).join('')}</g><path d="M470 260 q-10-70 60-80 q30-60 100-30 q70-20 90 50 q60 10 40 70 q-10 40-70 30 h-170 q-60 0-50-40z"/><circle cx="180" cy="185" r="12"/><circle cx="240" cy="185" r="12"/><path d="M170 230 Q210 265 250 230"/>`,
+casa:`<path d="M0 500 H800 V600 H0Z"/><path d="M160 300 H460 V500 H160Z"/><path d="M130 305 L310 150 L490 305Z"/><path d="M280 390 H350 V500 H280Z"/><path d="M190 330 H260 V400 H190Z"/><path d="M380 330 H440 V400 H380Z"/><path d="M590 500 V380 H630 V500Z"/><circle cx="610" cy="320" r="90"/><circle cx="700" cy="110" r="55"/>`,
+peixe:`<path d="M0 520 Q100 490 200 520 T400 520 T600 520 T800 520 V600 H0Z"/><path d="M170 300 Q330 130 520 300 Q330 470 170 300Z"/><path d="M510 300 L650 200 L620 300 L650 400Z"/><path d="M300 220 Q350 150 410 215Z"/><path d="M300 380 Q350 440 400 385Z"/><circle cx="250" cy="280" r="26"/><path d="M360 200 Q330 300 360 400"/><circle cx="160" cy="160" r="22"/><circle cx="110" cy="100" r="15"/><circle cx="700" cy="130" r="30"/>`,
+borboleta:`<path d="M390 180 Q260 40 150 120 Q80 220 200 290 Q390 300 390 300Z"/><path d="M410 180 Q540 40 650 120 Q720 220 600 290 Q410 300 410 300Z"/><path d="M390 310 Q240 320 210 420 Q240 510 390 400Z"/><path d="M410 310 Q560 320 590 420 Q560 510 410 400Z"/><path d="M385 170 Q400 140 415 170 V450 Q400 480 385 450Z"/><path d="M395 150 Q360 80 330 70"/><path d="M405 150 Q440 80 470 70"/><circle cx="250" cy="190" r="35"/><circle cx="550" cy="190" r="35"/>`,
+flor:`<path d="M260 470 H540 L510 590 H290Z"/><path d="M395 300 V470 H405 V300Z"/><path d="M400 420 Q300 360 260 410 Q320 450 400 430Z"/><path d="M400 400 Q500 340 540 390 Q480 430 400 410Z"/>${[...Array(7)].map((_,i)=>{const a=i*51.4*Math.PI/180,x=400+Math.cos(a)*95,y=200+Math.sin(a)*95;return`<ellipse cx="${x}" cy="${y}" rx="62" ry="45" transform="rotate(${i*51.4} ${x} ${y})"/>`}).join('')}<circle cx="400" cy="200" r="60"/>`,
+gato:`<path d="M0 520 H800 V600 H0Z"/><path d="M260 520 Q240 330 400 320 Q560 330 540 520Z"/><path d="M540 480 Q680 470 650 330 Q640 300 620 320 Q640 440 540 440Z"/><circle cx="400" cy="230" r="120"/><path d="M300 170 L290 70 L370 120Z"/><path d="M500 170 L510 70 L430 120Z"/><circle cx="355" cy="215" r="20"/><circle cx="445" cy="215" r="20"/><path d="M385 255 L415 255 L400 272Z"/><path d="M400 272 Q380 300 355 290 M400 272 Q420 300 445 290"/><path d="M330 520 V470 M470 520 V470"/>`,
+leao:`<path d="M0 520 H800 V600 H0Z"/><path d="${(()=>{const n=12,R=180,cx=400,cy=260;let d='';for(let k=0;k<=n;k++){const a=k/n*Math.PI*2,x=cx+Math.cos(a)*R,y=cy+Math.sin(a)*R;d+=k?` A52 52 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`:`M${x.toFixed(1)} ${y.toFixed(1)}`}return d+'Z'})()}"/><circle cx="400" cy="260" r="130"/><circle cx="350" cy="235" r="18"/><circle cx="450" cy="235" r="18"/><path d="M372 290 H428 L400 318Z"/><path d="M400 318 Q375 350 350 335 M400 318 Q425 350 450 335"/><circle cx="300" cy="160" r="28"/><circle cx="500" cy="160" r="28"/>`,
+carro:`<path d="M0 500 H800 V600 H0Z"/><path d="M120 420 V340 Q120 320 150 320 H230 L300 230 H520 L600 320 H660 Q690 320 690 350 V420Z"/><path d="M320 250 H400 V320 H260Z"/><path d="M420 250 H510 L570 320 H420Z"/><circle cx="250" cy="430" r="60"/><circle cx="560" cy="430" r="60"/><circle cx="250" cy="430" r="22"/><circle cx="560" cy="430" r="22"/><circle cx="660" cy="360" r="16"/>`,
+livre:``};
+const svgDe=(k,fill='none')=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><g fill="${fill}" stroke="#111" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">${DES[k]}</g></svg>`;
+let pag=null,cor=CORES[0],tinta,lin,ctx,lctx,muro=null;
+botaoCasa($('#casa'),'../');
+$('#paginas').onclick=()=>{guarda();SOM.pop();escolher()};
+function segurar(el,fn){let t=null;el.addEventListener('pointerdown',e=>{e.preventDefault();el.classList.add('seg');t=setTimeout(()=>{el.classList.remove('seg');fn()},650)});['pointerup','pointerleave','pointercancel'].forEach(k=>el.addEventListener(k,()=>{clearTimeout(t);el.classList.remove('seg')}))}
+segurar($('#limpar'),()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,CW,CH);SOM.erro();guarda()});
+segurar($('#salvar'),()=>{const c=document.createElement('canvas');c.width=CW;c.height=CH;const g=c.getContext('2d');g.drawImage(tinta,0,0);g.drawImage(lin,0,0);const a=document.createElement('a');a.download='desenho.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();SOM.festa();confete(60)});
+function escolher(){$('#jogo').style.display='none';['paginas','limpar','salvar'].forEach(i=>$('#'+i).style.visibility='hidden');const e=$('#escolha');e.style.display='grid';e.innerHTML='';
+ const ks=Object.keys(DES),W=innerWidth-28,H=innerHeight-84-28,land=W>H;const c=land?3:2,r=Math.ceil(ks.length/c);const tw=Math.floor(Math.min((W-16*(c-1))/c,((H-16*(r-1))/r)/.75));
+ e.style.gridTemplateColumns=`repeat(${c},var(--tw))`;e.style.setProperty('--tw',tw+'px');
+ ks.forEach(k=>{const b=document.createElement('button');b.setAttribute('aria-label',k);const salvo=LSK.get('pinT_'+k,null);
+  b.innerHTML=k==='livre'?`<img src="data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><g fill="none" stroke-width="40" stroke-linecap="round"><path d="M120 420 Q250 120 400 330 T700 200" stroke="#ff3b3b"/><path d="M150 500 Q350 380 650 480" stroke="#36b5ff"/><circle cx="620" cy="160" r="60" stroke="#ffd400"/></g></svg>')}">`:`<img src="data:image/svg+xml,${encodeURIComponent(svgDe(k))}">`;
+  if(salvo)b.style.background=`#fff url(${salvo}) center/cover`;
+  b.onclick=()=>{SOM.pop();abre(k)};e.appendChild(b)})}
+function abre(k){pag=k;$('#escolha').style.display='none';$('#jogo').style.display='block';['paginas','limpar','salvar'].forEach(i=>$('#'+i).style.visibility='visible');
+ tinta=$('#tinta');lin=$('#linhas');tinta.width=lin.width=CW;tinta.height=lin.height=CH;ctx=tinta.getContext('2d',{willReadFrequently:true});lctx=lin.getContext('2d');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,CW,CH);lctx.clearRect(0,0,CW,CH);muro=null;
+ const salvo=LSK.get('pin_'+k,null);if(salvo){const im=new Image();im.onload=()=>ctx.drawImage(im,0,0,CW,CH);im.src=salvo}
+ if(k!=='livre'){const im=new Image();im.onload=()=>{lctx.drawImage(im,0,0,CW,CH);const d=lctx.getImageData(0,0,CW,CH).data;muro=new Uint8Array(CW*CH);for(let i=0;i<CW*CH;i++)muro[i]=d[i*4+3]>90?1:0};im.src='data:image/svg+xml,'+encodeURIComponent(svgDe(k))}
+ arruma()}
+function arruma(){const j=$('#jogo'),W=j.clientWidth,H=j.clientHeight,land=W>H*1.1,q=$('#quadro'),cs=$('#cores');let qw,qh;
+ if(land){const pw=Math.min(240,W*.26);qw=Math.min(W-pw-36,(H-24)*4/3);qh=qw*.75;Object.assign(q.style,{left:'14px',top:((H-qh)/2)+'px',width:qw+'px',height:qh+'px'});Object.assign(cs.style,{left:(qw+30)+'px',top:'10px',width:(W-qw-40)+'px',height:(H-20)+'px'});const csz=Math.min(64,Math.floor(((W-qw-40)-10)/2-10),Math.floor((H-20)/6-10));cs.style.setProperty('--cs',csz+'px')}
+ else{qw=W-24;qh=qw*.75;if(qh>H*.68){qh=H*.68;qw=qh*4/3}Object.assign(q.style,{left:((W-qw)/2)+'px',top:'8px',width:qw+'px',height:qh+'px'});Object.assign(cs.style,{left:'10px',top:(qh+26)+'px',width:(W-20)+'px',height:(H-qh-36)+'px'});const csz=Math.min(64,Math.floor((W-20)/6-10),Math.floor((H-qh-36)/2-10));cs.style.setProperty('--cs',csz+'px')}}
+CORES.forEach((c,i)=>{const b=document.createElement('button');b.style.setProperty('--c',c);b.setAttribute('aria-label','cor');if(!i)b.classList.add('on');b.onclick=()=>{cor=c;SOM.pop();document.querySelectorAll('#cores button').forEach(x=>x.classList.toggle('on',x===b))};$('#cores').appendChild(b)});
+/* tocar = pintar a área; arrastar = pincel */
+let pt=null,riscando=false,ult=null;
+const pos=e=>{const r=tinta.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*CW,y:(e.clientY-r.top)/r.height*CH}};
+const q=$('#quadro');
+q.addEventListener('pointerdown',e=>{e.preventDefault();audioOn();q.setPointerCapture(e.pointerId);pt=pos(e);ult=pt;riscando=false});
+q.addEventListener('pointermove',e=>{if(!pt)return;const p=pos(e);if(!riscando&&Math.hypot(p.x-pt.x,p.y-pt.y)>14){riscando=true;SOM.tinta();ctx.strokeStyle=cor;ctx.lineWidth=30;ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(pt.x,pt.y)}
+ if(riscando){ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.moveTo(p.x,p.y)}ult=p});
+const fim=e=>{if(!pt)return;if(!riscando){if(muro)balde(Math.round(pt.x),Math.round(pt.y),cor);else{ctx.fillStyle=cor;ctx.beginPath();ctx.arc(pt.x,pt.y,26,0,TAU);ctx.fill();SOM.tinta()}}pt=null;riscando=false;guardaLogo()};
+q.addEventListener('pointerup',fim);q.addEventListener('pointercancel',fim);
+function balde(x,y,c){if(x<0||y<0||x>=CW||y>=CH)return;if(muro[y*CW+x]){return}
+ const img=ctx.getImageData(0,0,CW,CH),d=img.data,r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
+ const vis=new Uint8Array(CW*CH),st=[x,y];
+ while(st.length){let yy=st.pop(),xx=st.pop();let i=yy*CW+xx;while(xx>0&&!muro[i-1]&&!vis[i-1]){xx--;i--}let up=false,dn=false;
+  while(xx<CW&&!muro[i]&&!vis[i]){vis[i]=1;const k=i*4;d[k]=r;d[k+1]=g;d[k+2]=b;d[k+3]=255;
+   if(yy>0){const u=i-CW;if(!muro[u]&&!vis[u]){if(!up){st.push(xx,yy-1);up=true}}else up=false}
+   if(yy<CH-1){const w=i+CW;if(!muro[w]&&!vis[w]){if(!dn){st.push(xx,yy+1);dn=true}}else dn=false}
+   xx++;i++}}
+ // cobre a borda serrilhada por baixo das linhas
+ for(let i=0;i<CW*CH;i++)if(muro[i]&&!vis[i]){const xx=i%CW;if((xx>0&&vis[i-1])||(xx<CW-1&&vis[i+1])||(i>=CW&&vis[i-CW])||(i<CW*(CH-1)&&vis[i+CW])){const k=i*4;d[k]=r;d[k+1]=g;d[k+2]=b}}
+ ctx.putImageData(img,0,0);SOM.tinta()}
+let gt;function guardaLogo(){clearTimeout(gt);gt=setTimeout(guarda,600)}
+function guarda(){if(!pag||!tinta)return;try{const c=document.createElement('canvas');c.width=600;c.height=450;const g=c.getContext('2d');g.drawImage(tinta,0,0,600,450);LSK.set('pin_'+pag,c.toDataURL('image/jpeg',.85));if(pag!=='livre'){g.drawImage(lin,0,0,600,450);LSK.set('pinT_'+pag,c.toDataURL('image/jpeg',.7))}else LSK.set('pinT_'+pag,LSK.get('pin_'+pag,null))}catch(e){}}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if($('#jogo').style.display==='block')arruma();else escolher()},200)});
+escolher();
+</script>
+</body>
+</html>

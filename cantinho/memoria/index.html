@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Memória dos bichos</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;touch-action:manipulation}
+body{background:radial-gradient(circle at 20% 10%,#fff3b0 0,transparent 40%),radial-gradient(circle at 90% 90%,#ffd6e8 0,transparent 45%),linear-gradient(160deg,#8fd3ff,#b9f3c9);}
+#top{position:fixed;top:0;left:0;right:0;height:84px;display:flex;align-items:center;justify-content:space-between;padding:12px 14px calc(12px) 14px;padding-top:max(12px,env(safe-area-inset-top))}
+.rb{width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:#ff7aa8;box-shadow:0 5px 0 rgba(0,0,0,.18);display:grid;place-items:center;position:relative;cursor:pointer}
+.rb svg{width:34px;height:34px}
+.rb.seg::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:6px solid #fff;border-right-color:transparent;animation:gira .65s linear}
+@keyframes gira{to{transform:rotate(360deg)}}
+#niv{display:flex;gap:10px}
+#niv button{width:58px;height:58px;border-radius:18px;border:4px solid #fff;background:#ffd23f;box-shadow:0 4px 0 rgba(0,0,0,.15);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:4px;padding:8px}
+#niv button i{width:10px;height:10px;border-radius:50%;background:#7a4a00;display:block}
+#niv button.on{background:#3bceac;transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.15)}
+#mesa{position:fixed;left:0;right:0;bottom:0;top:84px;display:grid;place-content:center;gap:var(--g);padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.carta{width:var(--cw);height:var(--ch);perspective:900px;cursor:pointer}
+.in{position:relative;width:100%;height:100%;transition:transform .45s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+.carta.vira .in{transform:rotateY(180deg)}
+.f,.v{position:absolute;inset:0;border-radius:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:5px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.v{background:var(--cor);display:grid;place-items:center;overflow:hidden}
+.v::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.45),transparent 40%),repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.14) 0 10px,transparent 10px 22px)}
+.v svg{width:46%;height:46%;position:relative}
+.f{transform:rotateY(180deg);background:#fff center/cover no-repeat}
+.carta.par .in{animation:pula .6s}
+.carta.par .f{border-color:#ffd23f;box-shadow:0 0 0 5px #ffd23f,0 6px 0 rgba(0,0,0,.15)}
+@keyframes pula{0%{transform:rotateY(180deg) scale(1)}40%{transform:rotateY(180deg) scale(1.12)}100%{transform:rotateY(180deg) scale(1)}}
+#fim{position:fixed;inset:0;display:none;place-items:center;background:rgba(255,255,255,.35)}
+#fim.on{display:grid}
+#denovo{width:150px;height:150px;border-radius:50%;border:8px solid #fff;background:#3bceac;box-shadow:0 8px 0 rgba(0,0,0,.18);display:grid;place-items:center;animation:bate 1.2s infinite}
+#denovo svg{width:76px;height:76px}
+@keyframes bate{50%{transform:scale(1.08)}}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="rb" id="casa" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg></div>
+  <div id="niv"></div>
+  <div style="width:64px"></div>
+</div>
+<div id="mesa"></div>
+<div id="fim"><button id="denovo" aria-label="Jogar de novo"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 5V1L7 6l5 5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button></div>
+<script src="../kit.js"></script>
+<script>
+const NIVEIS=[2,3,4,6],CORES=['#ff7aa8','#4d96ff','#b15cff','#ff8c42','#3bceac'];
+const $=s=>document.querySelector(s),mesa=$('#mesa');
+let nivel=LSK.get('mem_nivel',0),abertas=[],trava=false,feitos=0,total=0;
+botaoCasa($('#casa'),'../');
+NIVEIS.forEach((n,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',n+' pares');b.innerHTML='<i></i>'.repeat(n);b.onclick=()=>{SOM.pop();nivel=i;LSK.set('mem_nivel',i);nova()};$('#niv').appendChild(b)});
+function arruma(n){const W=innerWidth-20,H=innerHeight-84-20;let best=null;
+ for(let c=(n>=4?2:1);c<=n;c++){const r=Math.ceil(n/c);const g=Math.max(8,Math.min(16,W*.02));const cw=Math.min((W-g*(c-1))/c,((H-g*(r-1))/r)/0.78);if(!best||cw>best.cw)best={c,r,cw,g}}
+ mesa.style.gridTemplateColumns=`repeat(${best.c},var(--cw))`;mesa.style.setProperty('--cw',Math.floor(best.cw)+'px');mesa.style.setProperty('--ch',Math.floor(best.cw*.78)+'px');mesa.style.setProperty('--g',best.g+'px')}
+function nova(){$('#fim').classList.remove('on');document.querySelectorAll('#niv button').forEach((b,i)=>b.classList.toggle('on',i===nivel));
+ const n=NIVEIS[nivel];total=n;feitos=0;abertas=[];trava=false;
+ const ids=Object.keys(BICHOS).sort(()=>Math.random()-.5).slice(0,n);const cartas=[...ids,...ids].sort(()=>Math.random()-.5);
+ const cor=pick(CORES);mesa.innerHTML='';
+ cartas.forEach(id=>{const c=document.createElement('div');c.className='carta';c.dataset.id=id;c.style.setProperty('--cor',cor);
+  c.innerHTML=`<div class="in"><div class="v"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z"/></svg></div><div class="f" style="background-image:url(../img/${id}.jpg)"></div></div>`;
+  c.addEventListener('pointerdown',()=>toca(c));mesa.appendChild(c)});
+ arruma(cartas.length)}
+function toca(c){if(trava||c.classList.contains('vira'))return;audioOn();SOM.vira();c.classList.add('vira');abertas.push(c);const id=c.dataset.id;
+ setTimeout(()=>{somBicho(id);setTimeout(()=>fala(nomeBicho(id)),350)},180);
+ if(abertas.length===2){trava=true;const [a,b]=abertas;
+  if(a.dataset.id===b.dataset.id){setTimeout(()=>{a.classList.add('par');b.classList.add('par');SOM.acerto();abertas=[];trava=false;feitos++;
+    if(feitos===total)setTimeout(ganhou,700)},900)}
+  else setTimeout(()=>{a.classList.remove('vira');b.classList.remove('vira');abertas=[];trava=false},1700)}}
+function ganhou(){SOM.festa();confete();fala(pick(['Parabéns!','Muito bem!','Você conseguiu!']));
+ if(nivel<NIVEIS.length-2){nivel++;LSK.set('mem_nivel',nivel)}
+ setTimeout(()=>$('#fim').classList.add('on'),900)}
+$('#denovo').onclick=()=>{SOM.pop();nova()};
+addEventListener('resize',()=>arruma(mesa.children.length));
+nova();
+</script>
+</body>
+</html>
